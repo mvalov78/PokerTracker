@@ -5,6 +5,7 @@
  * - limit 24 возвращает 24 записи, больше 50 обрезается, меньше 1 поднимается до 1
  * - position 999 отдаётся как null
  * - статистика считает profit/ROI только по своим турнирам
+ * - статистика фильтруется по name_contains и tournament_type
  * - банкролл без транзакций считается по прибыли турниров
  * - банкролл с транзакциями суммирует signed amounts
  * - нет admin client: ошибка базы
@@ -224,6 +225,38 @@ describe("executePokerQueryTool", () => {
     expect(stats.profit).toBe(100);
     expect(stats.roi).toBe(50);
     expect(stats.best_position).toBe(1);
+  });
+
+  it("filters stats by tournament name and type", async () => {
+    const builder = createQueryResult({
+      data: [
+        {
+          id: "t1",
+          user_id: "user-1",
+          name: "sat hr",
+          date: "2026-12-01T18:00:00.000Z",
+          venue: "PokerStars",
+          buyin: 50,
+          tournament_type: "satellite",
+          tournament_results: [
+            { position: 1, payout: 200, profit: 150, roi: 300 },
+          ],
+        },
+      ],
+      error: null,
+    });
+    mockCreateAdminClient.mockReturnValue({ from: jest.fn(() => builder) });
+
+    await executePokerQueryTool("user-1", "get_tournament_stats", {
+      venue: null,
+      date_from: null,
+      date_to: null,
+      name_contains: "sat",
+      tournament_type: "satellite",
+    });
+
+    expect(builder.ilike).toHaveBeenCalledWith("name", "%sat%");
+    expect(builder.eq).toHaveBeenCalledWith("tournament_type", "satellite");
   });
 
   it("falls back to tournament profit when bankroll is empty", async () => {

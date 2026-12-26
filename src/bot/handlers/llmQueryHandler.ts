@@ -8,6 +8,14 @@ import type { BotContext } from "../index";
 
 const TELEGRAM_MESSAGE_LIMIT = 4000;
 
+export function extractDirectLlmQuestion(text: string): string | null {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith("#")) {
+    return null;
+  }
+  return trimmed.replace(/^#+/, "").trim();
+}
+
 export class LlmQueryHandler {
   async handle(ctx: BotContext, text: string): Promise<void> {
     const telegramId = ctx.from?.id;

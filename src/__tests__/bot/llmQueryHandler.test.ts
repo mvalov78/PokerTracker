@@ -5,9 +5,15 @@
  * - профиль не найден
  * - успешный ответ
  * - ошибка сервиса даёт безопасное сообщение без деталей
+ * - префикс # распознаётся как прямой LLM-запрос
+ * - обычный текст не считается прямым LLM-запросом
+ * - одиночный # даёт пустой вопрос
  */
 
-import { LlmQueryHandler } from "@/bot/handlers/llmQueryHandler";
+import {
+  extractDirectLlmQuestion,
+  LlmQueryHandler,
+} from "@/bot/handlers/llmQueryHandler";
 import type { BotContext } from "@/bot/index";
 import { getUserOrCreate } from "@/lib/supabase";
 import { LlmQueryService } from "@/services/llmQueryService";
@@ -98,5 +104,23 @@ describe("LlmQueryHandler", () => {
     expect((ctx.reply as jest.Mock).mock.calls[0][0]).not.toContain(
       "socket hang up",
     );
+  });
+});
+
+describe("extractDirectLlmQuestion", () => {
+  it("returns the question after a leading hash", () => {
+    expect(extractDirectLlmQuestion("#ROI всех сателлитов")).toBe(
+      "ROI всех сателлитов",
+    );
+    expect(extractDirectLlmQuestion("  # дай турниры")).toBe("дай турниры");
+  });
+
+  it("returns null for ordinary text", () => {
+    expect(extractDirectLlmQuestion("дай последние 10 турниров")).toBeNull();
+  });
+
+  it("returns an empty question for a bare hash", () => {
+    expect(extractDirectLlmQuestion("#")).toBe("");
+    expect(extractDirectLlmQuestion("#   ")).toBe("");
   });
 });

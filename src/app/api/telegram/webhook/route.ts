@@ -7,7 +7,10 @@ import { type NextRequest, NextResponse } from "next/server";
 import { Telegraf } from "telegraf";
 import type { BotContext } from "../../../../bot";
 import { BotCommands } from "../../../../bot/commands";
-import { LlmQueryHandler } from "../../../../bot/handlers/llmQueryHandler";
+import {
+  extractDirectLlmQuestion,
+  LlmQueryHandler,
+} from "../../../../bot/handlers/llmQueryHandler";
 import { PhotoHandler } from "../../../../bot/handlers/photoHandler";
 import { createSessionMiddleware } from "../../../../bot/middleware/sessionMiddleware";
 
@@ -141,6 +144,16 @@ function initializeWebhookBot() {
     // Если текст является командой, пропускаем (обработается command handler)
     if (text.startsWith("/")) {
       console.warn("[Telegram Webhook] Это команда, пропускаем text handler");
+      return;
+    }
+
+    const directLlmQuestion = extractDirectLlmQuestion(text);
+    if (directLlmQuestion !== null) {
+      console.warn("[Telegram Webhook] Прямой LLM-запрос по префиксу #");
+      await llmQueryHandler!.handle(
+        ctx as unknown as BotContext,
+        directLlmQuestion,
+      );
       return;
     }
 

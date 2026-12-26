@@ -15,7 +15,7 @@ import {
   POKER_QUERY_TOOL_DEFINITIONS,
 } from "@/services/pokerQueryTools";
 
-const MAX_TOOL_ROUNDS = 4;
+const MAX_TOOL_ROUNDS = 6;
 const MAX_QUESTION_LENGTH = 500;
 
 const SYSTEM_INSTRUCTIONS = `
@@ -24,6 +24,8 @@ Answer in the user's language, usually Russian.
 You can only read the current user's tournaments, results, and bankroll through tools.
 Never invent numbers. If a tool returns empty data, say so.
 Keep answers readable in Telegram. If the user asks for N records, return N records, up to 50.
+For ROI or totals of a subset, call get_tournament_stats with name_contains or tournament_type.
+Do not page through list_tournaments just to calculate aggregates.
 Do not mention tools, SQL, or user ids.
 Money is in USD unless the data says otherwise.
 If tournament position is null, the place was not recorded.
@@ -82,6 +84,21 @@ export class LlmQueryService {
           call_id: call.call_id,
           output,
         });
+      }
+    }
+
+    const finalResponse = await createOpenAIResponse({
+      apiKey: config.apiKey,
+      model: config.model,
+      instructions: SYSTEM_INSTRUCTIONS,
+      input,
+      tools,
+    });
+    const finalCalls = extractFunctionCalls(finalResponse);
+    if (finalCalls.length === 0) {
+      const text = extractOpenAIText(finalResponse);
+      if (text) {
+        return text;
       }
     }
 

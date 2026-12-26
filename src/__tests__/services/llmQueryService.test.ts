@@ -6,6 +6,7 @@
  * - модель вызывает tool, сервис выполняет его от имени userId и возвращает финальный текст
  * - неизвестный tool не роняет весь ответ, ошибка уходит обратно модели
  * - слишком много раундов tool calling
+ * - после лимита раундов модель ещё может ответить по уже полученным данным
  */
 
 import { createOpenAIResponse } from "@/lib/openaiResponses";
@@ -120,5 +121,35 @@ describe("LlmQueryService", () => {
     await expect(
       LlmQueryService.answerQuestion("user-1", "дай турниры"),
     ).rejects.toThrow("TOO_MANY_TOOL_ROUNDS");
+  });
+
+  it("returns a final answer after the tool-round limit", async () => {
+    const toolResponse = {
+      id: "resp_loop",
+      output: [
+        {
+          type: "function_call",
+          call_id: "call_loop",
+          name: "get_tournament_stats",
+          arguments: "{}",
+        },
+      ],
+    };
+    for (let round = 0; round < 6; round++) {
+      mockCreateOpenAIResponse.mockResolvedValueOnce(toolResponse);
+    }
+    mockCreateOpenAIResponse.mockResolvedValueOnce({
+      id: "resp_final",
+      output_text: "ROI сателлитов 12%",
+      output: [],
+    });
+    mockExecutePokerQueryTool.mockResolvedValue({ roi: 12 });
+
+    await expect(
+      LlmQueryService.answerQuestion(
+        "user-1",
+        "проанализируй ROI всех сателлитов",
+      ),
+    ).resolves.toBe("ROI сателлитов 12%");
   });
 });

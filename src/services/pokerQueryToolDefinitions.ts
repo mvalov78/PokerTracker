@@ -39,6 +39,11 @@ export const POKER_QUERY_TOOL_DEFINITIONS = [
           enum: ["all", "with_result", "without_result", null],
           description: "Filter by whether a result exists.",
         },
+        tournament_type: {
+          type: ["string", "null"],
+          enum: ["freezeout", "rebuy", "addon", "bounty", "satellite", null],
+          description: "Filter by tournament type, for example satellite.",
+        },
       },
       required: [
         "limit",
@@ -47,6 +52,7 @@ export const POKER_QUERY_TOOL_DEFINITIONS = [
         "date_from",
         "date_to",
         "result_status",
+        "tournament_type",
       ],
     },
   },
@@ -72,8 +78,24 @@ export const POKER_QUERY_TOOL_DEFINITIONS = [
           type: ["string", "null"],
           description: "Inclusive end date, YYYY-MM-DD.",
         },
+        name_contains: {
+          type: ["string", "null"],
+          description:
+            "Filter by tournament name, partial match. Use for satellites, sat hr, выборка.",
+        },
+        tournament_type: {
+          type: ["string", "null"],
+          enum: ["freezeout", "rebuy", "addon", "bounty", "satellite", null],
+          description: "Filter by tournament type, for example satellite.",
+        },
       },
-      required: ["venue", "date_from", "date_to"],
+      required: [
+        "venue",
+        "date_from",
+        "date_to",
+        "name_contains",
+        "tournament_type",
+      ],
     },
   },
   {

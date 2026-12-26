@@ -17,7 +17,10 @@ import { BotSessionService } from "@/services/botSessionService";
 import { BotSettingsService } from "@/services/botSettingsService";
 import { BotCommands } from "./commands";
 import { getBotConfig } from "./config";
-import { LlmQueryHandler } from "./handlers/llmQueryHandler";
+import {
+  extractDirectLlmQuestion,
+  LlmQueryHandler,
+} from "./handlers/llmQueryHandler";
 import { PhotoHandler } from "./handlers/photoHandler";
 import { createSessionMiddleware } from "./middleware/sessionMiddleware";
 import { NotificationService } from "./services/notificationService";
@@ -437,6 +440,13 @@ class PokerTrackerBot {
 
     if (!text) {
       console.log("[BOT handleTextMessage] Текст пустой, выходим");
+      return;
+    }
+
+    const directLlmQuestion = extractDirectLlmQuestion(text);
+    if (directLlmQuestion !== null) {
+      console.log("[BOT handleTextMessage] → Прямой LLM-запрос по префиксу #");
+      await this.llmQueryHandler.handle(ctx, directLlmQuestion);
       return;
     }
 

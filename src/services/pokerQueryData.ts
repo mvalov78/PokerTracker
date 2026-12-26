@@ -60,6 +60,11 @@ export async function loadUserTournaments(
     query = query.ilike("name", `%${nameContains}%`);
   }
 
+  const tournamentType = asOptionalString(args.tournament_type);
+  if (tournamentType) {
+    query = query.eq("tournament_type", tournamentType);
+  }
+
   const dateFrom = asOptionalString(args.date_from);
   if (dateFrom) {
     query = query.gte("date", `${dateFrom}T00:00:00.000Z`);
