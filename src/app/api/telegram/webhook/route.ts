@@ -5,7 +5,9 @@
 
 import { type NextRequest, NextResponse } from "next/server";
 import { Telegraf } from "telegraf";
+import type { BotContext } from "../../../../bot";
 import { BotCommands } from "../../../../bot/commands";
+import { LlmQueryHandler } from "../../../../bot/handlers/llmQueryHandler";
 import { PhotoHandler } from "../../../../bot/handlers/photoHandler";
 import { createSessionMiddleware } from "../../../../bot/middleware/sessionMiddleware";
 
@@ -13,6 +15,7 @@ import { createSessionMiddleware } from "../../../../bot/middleware/sessionMiddl
 let webhookBot: Telegraf | null = null;
 let commands: BotCommands | null = null;
 let photoHandler: PhotoHandler | null = null;
+let llmQueryHandler: LlmQueryHandler | null = null;
 
 /**
  * Инициализация бота для webhook режима
@@ -33,6 +36,7 @@ function initializeWebhookBot() {
   webhookBot = new Telegraf(botToken);
   commands = new BotCommands();
   photoHandler = new PhotoHandler();
+  llmQueryHandler = new LlmQueryHandler();
 
   webhookBot.use(createSessionMiddleware("[Telegram Webhook]"));
 
@@ -43,7 +47,10 @@ function initializeWebhookBot() {
         "❌ Произошла ошибка при обработке сообщения. Попробуйте ещё раз или /help.",
       );
     } catch (replyError) {
-      console.error("[Telegram Webhook] Failed to send error reply:", replyError);
+      console.error(
+        "[Telegram Webhook] Failed to send error reply:",
+        replyError,
+      );
     }
   });
 
@@ -161,13 +168,8 @@ function initializeWebhookBot() {
       return;
     }
 
-    // Обычное текстовое сообщение без контекста
-    console.warn(
-      "[Telegram Webhook] Текстовое сообщение без активного действия, отправляем help message",
-    );
-    await ctx.reply(
-      "🤖 Я не понимаю эту команду. Используйте /help для получения списка доступных команд.",
-    );
+    console.warn("[Telegram Webhook] Свободный запрос через LLM");
+    await llmQueryHandler!.handle(ctx as unknown as BotContext, text);
   });
 
   // Обработка callback queries (кнопки inline клавиатуры)

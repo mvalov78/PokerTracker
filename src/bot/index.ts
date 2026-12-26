@@ -11,15 +11,16 @@
  */
 
 // Реальные импорты Telegraf
-import { Telegraf, type Context } from "telegraf";
+import { type Context, Telegraf } from "telegraf";
 import { message } from "telegraf/filters";
-import { BotCommands } from "./commands";
-import { PhotoHandler } from "./handlers/photoHandler";
-import { NotificationService } from "./services/notificationService";
-import { getBotConfig } from "./config";
-import { BotSettingsService } from "@/services/botSettingsService";
 import { BotSessionService } from "@/services/botSessionService";
+import { BotSettingsService } from "@/services/botSettingsService";
+import { BotCommands } from "./commands";
+import { getBotConfig } from "./config";
+import { LlmQueryHandler } from "./handlers/llmQueryHandler";
+import { PhotoHandler } from "./handlers/photoHandler";
 import { createSessionMiddleware } from "./middleware/sessionMiddleware";
+import { NotificationService } from "./services/notificationService";
 
 export interface SessionData {
   userId?: string;
@@ -37,6 +38,7 @@ class PokerTrackerBot {
   private config: any;
   private commands: BotCommands;
   private photoHandler: PhotoHandler;
+  private llmQueryHandler: LlmQueryHandler;
   private notificationService: NotificationService;
   private isRunning: boolean = false;
   private pollingInterval?: NodeJS.Timeout;
@@ -47,6 +49,7 @@ class PokerTrackerBot {
     this.config = getBotConfig();
     this.commands = new BotCommands();
     this.photoHandler = new PhotoHandler();
+    this.llmQueryHandler = new LlmQueryHandler();
     this.notificationService = new NotificationService();
 
     // Создаем бота если есть токен
@@ -421,7 +424,8 @@ class PokerTrackerBot {
   }
 
   private async handleTextMessage(ctx: BotContext) {
-    const text = ctx.message?.text;
+    const text =
+      ctx.message && "text" in ctx.message ? ctx.message.text : undefined;
     const session = ctx.session!;
 
     console.log("[BOT handleTextMessage] Получен текст:", text);
@@ -463,13 +467,16 @@ class PokerTrackerBot {
       return;
     }
 
-    // Обычное текстовое сообщение
-    console.log(
-      "[BOT handleTextMessage] → Обычное сообщение (неизвестная команда)",
-    );
-    await ctx.reply?.(
-      "🤖 Я не понимаю эту команду. Используйте /help для получения списка доступных команд.",
-    );
+    if (text.startsWith("/")) {
+      console.log("[BOT handleTextMessage] → Неизвестная slash-команда");
+      await ctx.reply?.(
+        "🤖 Я не понимаю эту команду. Используйте /help для получения списка доступных команд.",
+      );
+      return;
+    }
+
+    console.log("[BOT handleTextMessage] → Свободный запрос через LLM");
+    await this.llmQueryHandler.handle(ctx, text);
   }
 
   private async handleCallbackQuery(ctx: BotContext) {
