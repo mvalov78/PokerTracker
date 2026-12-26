@@ -15,7 +15,8 @@ export const POKER_QUERY_TOOL_DEFINITIONS = [
       properties: {
         limit: {
           type: ["integer", "null"],
-          description: "How many tournaments to return, 1-20. Default 10.",
+          description:
+            "How many tournaments to return, 1-50. If the user asks for N, use N. Default 10.",
         },
         venue: {
           type: ["string", "null"],
@@ -99,7 +100,8 @@ export const POKER_QUERY_TOOL_DEFINITIONS = [
       properties: {
         limit: {
           type: ["integer", "null"],
-          description: "How many transactions to return, 1-20. Default 10.",
+          description:
+            "How many transactions to return, 1-50. If the user asks for N, use N. Default 10.",
         },
         type: {
           type: ["string", "null"],

@@ -6,6 +6,7 @@
  * - текст собирается из message.content, если output_text нет
  * - function_call без обязательных полей отбрасывается
  * - HTTP ошибка OpenAI пробрасывается с сообщением API
+ * - запрос к Responses API поднимает max_output_tokens до 1800, чтобы длинные списки не обрезались
  */
 
 import {
@@ -86,6 +87,26 @@ describe("openaiResponses", () => {
         arguments: "{}",
       },
     ]);
+  });
+
+  it("requests enough output tokens for longer tournament lists", async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: "resp_1", output_text: "ok" }),
+    });
+
+    await createOpenAIResponse({
+      apiKey: "sk-test",
+      model: "gpt-6-luna",
+      instructions: "test",
+      input: [],
+      tools: [],
+    });
+
+    const body = JSON.parse(
+      (global.fetch as jest.Mock).mock.calls[0][1].body as string,
+    ) as { max_output_tokens: number };
+    expect(body.max_output_tokens).toBe(1800);
   });
 
   it("throws API error message on failed request", async () => {

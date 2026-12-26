@@ -74,7 +74,7 @@ export async function createOpenAIResponse(
       tool_choice: "auto",
       store: false,
       reasoning: { effort: "none" },
-      max_output_tokens: 800,
+      max_output_tokens: 1800,
     }),
   });
 

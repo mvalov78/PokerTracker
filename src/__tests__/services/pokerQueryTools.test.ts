@@ -2,7 +2,7 @@
  * Границы:
  * - неизвестный tool: ошибка
  * - чужие строки отфильтровываются даже если БД их вернула
- * - limit больше 20 обрезается, меньше 1 поднимается до 1
+ * - limit 24 возвращает 24 записи, больше 50 обрезается, меньше 1 поднимается до 1
  * - position 999 отдаётся как null
  * - статистика считает profit/ROI только по своим турнирам
  * - банкролл без транзакций считается по прибыли турниров
@@ -100,6 +100,87 @@ describe("executePokerQueryTool", () => {
     expect(result.tournaments).toHaveLength(1);
     expect(result.tournaments[0].name).toBe("Sunday Special");
     expect(result.tournaments[0].result.position).toBeNull();
+  });
+
+  it("returns 24 tournaments when the user asks for 24", async () => {
+    const rows = Array.from({ length: 30 }, (_, index) => ({
+      id: `t${index + 1}`,
+      user_id: "user-1",
+      name: `Tournament ${index + 1}`,
+      date: `2026-12-${String((index % 28) + 1).padStart(2, "0")}T18:00:00.000Z`,
+      venue: "Aria",
+      buyin: 100,
+      tournament_type: "freezeout",
+      tournament_results: [],
+    }));
+    const builder = createQueryResult({ data: rows, error: null });
+    mockCreateAdminClient.mockReturnValue({ from: jest.fn(() => builder) });
+
+    const result = (await executePokerQueryTool("user-1", "list_tournaments", {
+      limit: 24,
+      venue: null,
+      name_contains: null,
+      date_from: null,
+      date_to: null,
+      result_status: "all",
+    })) as { total_matched: number; tournaments: Array<{ name: string }> };
+
+    expect(result.total_matched).toBe(30);
+    expect(result.tournaments).toHaveLength(24);
+    expect(result.tournaments[0].name).toBe("Tournament 1");
+    expect(result.tournaments[23].name).toBe("Tournament 24");
+  });
+
+  it("uses default 10 tournaments when limit is null", async () => {
+    const rows = Array.from({ length: 15 }, (_, index) => ({
+      id: `t${index + 1}`,
+      user_id: "user-1",
+      name: `Tournament ${index + 1}`,
+      date: "2026-12-01T18:00:00.000Z",
+      venue: "Aria",
+      buyin: 100,
+      tournament_type: "freezeout",
+      tournament_results: [],
+    }));
+    const builder = createQueryResult({ data: rows, error: null });
+    mockCreateAdminClient.mockReturnValue({ from: jest.fn(() => builder) });
+
+    const result = (await executePokerQueryTool("user-1", "list_tournaments", {
+      limit: null,
+      venue: null,
+      name_contains: null,
+      date_from: null,
+      date_to: null,
+      result_status: "all",
+    })) as { tournaments: unknown[] };
+
+    expect(result.tournaments).toHaveLength(10);
+  });
+
+  it("clamps list limit above 50 down to 50", async () => {
+    const rows = Array.from({ length: 60 }, (_, index) => ({
+      id: `t${index + 1}`,
+      user_id: "user-1",
+      name: `Tournament ${index + 1}`,
+      date: "2026-12-01T18:00:00.000Z",
+      venue: "Aria",
+      buyin: 100,
+      tournament_type: "freezeout",
+      tournament_results: [],
+    }));
+    const builder = createQueryResult({ data: rows, error: null });
+    mockCreateAdminClient.mockReturnValue({ from: jest.fn(() => builder) });
+
+    const result = (await executePokerQueryTool("user-1", "list_tournaments", {
+      limit: 80,
+      venue: null,
+      name_contains: null,
+      date_from: null,
+      date_to: null,
+      result_status: "all",
+    })) as { tournaments: unknown[] };
+
+    expect(result.tournaments).toHaveLength(50);
   });
 
   it("calculates stats for the current user", async () => {

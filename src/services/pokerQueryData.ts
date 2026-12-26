@@ -5,7 +5,7 @@
 import { createAdminClient } from "@/lib/supabase";
 
 export const POSITION_UNKNOWN = 999;
-const MAX_LIST_LIMIT = 20;
+export const MAX_LIST_LIMIT = 50;
 const DEFAULT_LIST_LIMIT = 10;
 
 export interface TournamentRow {
@@ -148,6 +148,9 @@ export function toSignedAmount(type: string, amount: number): number {
 }
 
 export function clampLimit(value: unknown): number {
+  if (value === null || value === undefined || value === "") {
+    return DEFAULT_LIST_LIMIT;
+  }
   const parsed = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(parsed)) {
     return DEFAULT_LIST_LIMIT;
