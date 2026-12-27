@@ -1,9 +1,9 @@
 # Tasks
 
 ## Active Task
-- **Title**: Multi-user isolation for web app and Telegram bot
-- **Status**: Implemented locally; live RLS still needs to be applied in Supabase
-- **Description**: Isolate player tournament data at API, bot, and database levels so several friends can test at the same time. New-user guide: `docs/NEW_USER_GUIDE.md`. SQL: `sql-scripts/enable-multiuser-rls.sql`.
+- **Title**: Ticket photo leaves /register manual entry
+- **Status**: Implemented, tests added, PR pending
+- **Description**: If a ticket photo arrives while `/register` manual entry is active, leave manual mode and process the photo normally so the next free text is not parsed as tournament data.
 
 ## Backlog
 - **ID**: TASK-007
