@@ -27,15 +27,11 @@ jobs:
           RESPONSE=$(curl -sS https://poker-tracker-ashy.vercel.app/api/bot/init)
           echo "$RESPONSE" | jq '{
             success,
-            webhook_url: .telegram.webhookInfo.url,
-            pending_update_count: .telegram.webhookInfo.pending_update_count,
-            last_error_date: .telegram.webhookInfo.last_error_date,
-            last_error_message: .telegram.webhookInfo.last_error_message
+            webhook_url: .telegram.webhookInfo.url
           }'
 
           SUCCESS=$(echo "$RESPONSE" | jq -r '.success')
           TELEGRAM_URL=$(echo "$RESPONSE" | jq -r '.telegram.webhookInfo.url // empty')
-          PENDING=$(echo "$RESPONSE" | jq -r '.telegram.webhookInfo.pending_update_count // empty')
 
           if [ "$SUCCESS" != "true" ]; then
             echo "Webhook check failed: production status endpoint did not return success"
@@ -50,4 +46,3 @@ jobs:
           fi
 
           echo "Webhook URL matches production"
-          echo "Pending updates: ${PENDING:-unknown}"

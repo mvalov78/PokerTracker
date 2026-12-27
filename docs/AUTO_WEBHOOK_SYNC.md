@@ -142,10 +142,9 @@ curl -X POST https://your-app.vercel.app/api/bot/init
 ### GET /api/bot/init
 
 ```
-1. Читает переменные окружения
+1. Читает `TELEGRAM_BOT_TOKEN`
 2. Получает webhookInfo из Telegram API
-3. Получает настройки из БД
-4. Сравнивает и возвращает рекомендации
+3. Возвращает только `success` и URL webhook
 ```
 
 ## Преимущества
@@ -268,22 +267,18 @@ BOT_WEBHOOK_URL=https://your-app.vercel.app/api/telegram/webhook
 
 ### GET /api/bot/init
 
-Возвращает текущую конфигурацию и рекомендации.
+Публичная проверка webhook. Возвращает только поля, нужные GitHub Action.
 
 **Response:**
 ```typescript
 {
   success: boolean
-  environment: {
-    BOT_MODE: string
-    BOT_WEBHOOK_URL: string
-    TELEGRAM_BOT_TOKEN: string
-  }
   telegram: {
-    webhookInfo: TelegramWebhookInfo
+    webhookInfo: {
+      url: string
+    }
   }
-  database: BotSettings | null
-  recommendation: string
+  error?: string
 }
 ```
 

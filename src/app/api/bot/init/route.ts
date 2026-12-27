@@ -166,12 +166,12 @@ export async function POST(request: NextRequest) {
 }
 
 /**
- * GET handler для проверки текущей конфигурации
+ * GET handler для проверки текущего webhook.
+ * Публичный и только читает Telegram getWebhookInfo.
+ * Возвращает лишь URL, который сверяет GitHub Action после деплоя.
  */
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
-    const botMode = process.env.BOT_MODE || "polling";
-    const webhookUrl = process.env.BOT_WEBHOOK_URL || "";
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
 
     if (!botToken) {
@@ -184,44 +184,35 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Получаем текущую информацию о webhook из Telegram
     const webhookInfoResponse = await fetch(
       `https://api.telegram.org/bot${botToken}/getWebhookInfo`,
     );
     const webhookInfo = await webhookInfoResponse.json();
 
-    // Получаем настройки из БД
-    let dbSettings = null;
-    try {
-      dbSettings = await BotSettingsService.getBotSettings();
-    } catch {
-      console.warn("⚠️ БД недоступна");
+    if (!webhookInfo?.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Failed to read webhook info",
+        },
+        { status: 502 },
+      );
     }
 
     return NextResponse.json({
       success: true,
-      environment: {
-        BOT_MODE: botMode,
-        BOT_WEBHOOK_URL: webhookUrl,
-        TELEGRAM_BOT_TOKEN: botToken ? "✅ установлен" : "❌ не установлен",
-      },
       telegram: {
-        webhookInfo: webhookInfo.result,
+        webhookInfo: {
+          url: webhookInfo.result?.url || "",
+        },
       },
-      database: dbSettings,
-      recommendation:
-        botMode === "webhook" && !webhookUrl
-          ? "⚠️ BOT_MODE=webhook но BOT_WEBHOOK_URL не задан"
-          : botMode === "webhook" && webhookInfo.result?.url !== webhookUrl
-            ? "⚠️ Webhook URL в Telegram не совпадает с BOT_WEBHOOK_URL. Вызовите POST /api/bot/init для синхронизации"
-            : "✅ Конфигурация корректна",
     });
   } catch (error) {
     console.error("❌ Ошибка получения конфигурации:", error);
     return NextResponse.json(
       {
         success: false,
-        error: error instanceof Error ? error.message : "Unknown error",
+        error: "Failed to read webhook info",
       },
       { status: 500 },
     );

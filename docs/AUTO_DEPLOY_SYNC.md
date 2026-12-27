@@ -51,7 +51,7 @@ on:
    ```bash
    curl https://poker-tracker-ashy.vercel.app/api/bot/init
    ```
-   Этот GET вызывает Telegram `getWebhookInfo` на сервере.
+   Этот GET вызывает Telegram `getWebhookInfo` на сервере и возвращает только `success` и URL webhook.
 3. **Падает, если URL неверный:**
    - ✅ `success` равен `true`
    - ✅ Telegram URL равен `https://poker-tracker-ashy.vercel.app/api/telegram/webhook`
@@ -98,7 +98,6 @@ Waiting for the Vercel production deployment...
 Deploy wait finished
 Checking Telegram getWebhookInfo through the production read-only status endpoint...
 Webhook URL matches production
-Pending updates: 0
 ```
 
 ## Когда это полезно
@@ -206,12 +205,12 @@ GitHub → Actions → "Verify Bot Webhook After Deploy" → Run workflow
 
 ### Проверка статуса
 ```bash
-curl https://poker-tracker-ashy.vercel.app/api/bot/init | jq '.recommendation'
+curl https://poker-tracker-ashy.vercel.app/api/bot/init | jq '.telegram.webhookInfo.url'
 ```
 
 Должно вернуть:
 ```
-"✅ Конфигурация корректна"
+"https://poker-tracker-ashy.vercel.app/api/telegram/webhook"
 ```
 
 ### Проверка webhook в Telegram

@@ -3,6 +3,8 @@
  * - POST /api/bot/init без сессии отвечает 401 и не вызывает Telegram
  * - POST /api/bot/init с сессией игрока отвечает 403
  * - GET /api/bot/init без сессии остаётся доступным и читает getWebhookInfo
+ * - GET /api/bot/init возвращает только success и URL webhook
+ * - GET /api/bot/init не отдаёт env, БД, IP webhook и признак токена
  * - workflow после деплоя не вызывает POST /api/bot/init
  */
 
@@ -144,6 +146,8 @@ describe("bot init auth", () => {
         result: {
           url: "https://poker-tracker-ashy.vercel.app/api/telegram/webhook",
           pending_update_count: 0,
+          ip_address: "64.29.17.67",
+          last_error_message: "should-not-leak",
         },
       }),
     });
@@ -157,10 +161,17 @@ describe("bot init auth", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body.success).toBe(true);
-    expect(body.telegram.webhookInfo.url).toBe(
-      "https://poker-tracker-ashy.vercel.app/api/telegram/webhook",
-    );
+    expect(body).toEqual({
+      success: true,
+      telegram: {
+        webhookInfo: {
+          url: "https://poker-tracker-ashy.vercel.app/api/telegram/webhook",
+        },
+      },
+    });
+    expect(body.environment).toBeUndefined();
+    expect(body.database).toBeUndefined();
+    expect(body.recommendation).toBeUndefined();
     expect(global.fetch).toHaveBeenCalledWith(
       "https://api.telegram.org/bottest-bot-token/getWebhookInfo",
     );
