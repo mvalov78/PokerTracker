@@ -346,7 +346,7 @@ export default function TicketUpload({
                 {state.extractedData.venue && (
                   <div>
                     <label className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
-                      Место проведения
+                      Серия
                     </label>
                     <p className="text-gray-900 dark:text-white font-medium">
                       {state.extractedData.venue}

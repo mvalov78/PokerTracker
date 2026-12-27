@@ -143,7 +143,7 @@ function AnalyticsContent() {
     return Array.from(typeMap.values()).sort((a, b) => b.count - a.count);
   }, [filteredTournaments]);
 
-  // Анализ по площадкам
+  // Анализ по сериям
   const venueAnalysis = useMemo(() => {
     const venueMap = new Map();
 
@@ -387,7 +387,7 @@ function AnalyticsContent() {
           {/* Venues Analysis */}
           <Card>
             <CardHeader>
-              <CardTitle>Анализ по площадкам</CardTitle>
+              <CardTitle>Анализ по сериям</CardTitle>
             </CardHeader>
             <CardContent>
               {venueAnalysis.length === 0 ? (

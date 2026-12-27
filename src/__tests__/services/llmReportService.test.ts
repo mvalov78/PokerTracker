@@ -94,6 +94,7 @@ describe("executeLlmExport", () => {
     await workbook.xlsx.load(result.file.buffer);
     const sheet = workbook.getWorksheet("Турниры");
     expect(result.summary.rows).toBe(1);
+    expect(sheet?.getRow(1).getCell(3).value).toBe("Серия");
     expect(sheet?.getRow(2).getCell(1).value).toBe("Sunday Special");
     expect(sheet?.getRow(3).getCell(1).value).toBeFalsy();
   });

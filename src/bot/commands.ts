@@ -44,8 +44,8 @@ export class BotCommands {
 /result - Добавить результат турнира
 /tournaments - Список ваших турниров
 /stats - Ваша статистика
-/venue - Текущая площадка
-/setvenue <название> - Установить площадку
+/venue - Текущая серия
+/setvenue <название> - Установить серию
 /settings - Настройки уведомлений
 /help - Справка по командам
 
@@ -58,7 +58,7 @@ export class BotCommands {
 
 **Быстрый старт:**
 1️⃣ Зарегистрируйтесь на сайте и свяжите Telegram через /link
-2️⃣ Установите площадку: \`/setvenue PokerStars Live\`
+2️⃣ Установите серию: \`/setvenue PokerStars Live\`
 3️⃣ Отправьте фото билета турнира
 4️⃣ После турнира добавьте результат
 
@@ -70,7 +70,7 @@ export class BotCommands {
     } catch (error) {
       console.error("Ошибка при отправке /start:", error);
       await ctx.reply(
-        "🎰 Добро пожаловать в PokerTracker Pro Bot!\n\n/help - список команд\n/setvenue <название> - установить площадку\nОтправьте фото билета для регистрации турнира.",
+        "🎰 Добро пожаловать в PokerTracker Pro Bot!\n\n/help - список команд\n/setvenue <название> - установить серию\nОтправьте фото билета для регистрации турнира.",
       );
     }
   }
@@ -199,9 +199,9 @@ export class BotCommands {
 **📈 Статистика:**
 /stats - Общая статистика игры
 
-**🏨 Управление площадками:**
-/venue - Показать текущую площадку
-/setvenue <название> - Установить площадку для новых турниров
+**🏨 Управление сериями:**
+/venue - Показать текущую серию
+/setvenue <название> - Установить серию для новых турниров
 
 **⚙️ Настройки:**
 /settings - Настройки уведомлений
@@ -223,7 +223,7 @@ export class BotCommands {
 
 **💡 Советы:**
 • Фотографируйте билеты четко и полностью
-• Установите площадку один раз: \`/setvenue PokerStars Live\`
+• Установите серию один раз: \`/setvenue PokerStars Live\`
 • Добавляйте результаты сразу после турнира
 • Используйте уведомления для напоминаний
     `;
@@ -237,7 +237,7 @@ export class BotCommands {
       // Попробуем отправить без markdown
       try {
         await ctx.reply(
-          "🤖 Справка по командам PokerTracker Pro Bot\n\n/start - Главное меню\n/help - Эта справка\n/register - Регистрация турнира\n/result - Добавить результат\n/stats - Статистика\n/tournaments - Список турниров\n/venue - Текущая площадка\n/setvenue <название> - Установить площадку\n/settings - Настройки\n\nМожно писать вопросы обычным языком, например: дай последние 10 турниров. Сообщение с # в начале всегда уходит в LLM.",
+          "🤖 Справка по командам PokerTracker Pro Bot\n\n/start - Главное меню\n/help - Эта справка\n/register - Регистрация турнира\n/result - Добавить результат\n/stats - Статистика\n/tournaments - Список турниров\n/venue - Текущая серия\n/setvenue <название> - Установить серию\n/settings - Настройки\n\nМожно писать вопросы обычным языком, например: дай последние 10 турниров. Сообщение с # в начале всегда уходит в LLM.",
         );
         console.warn("✅ Упрощенная справка отправлена");
       } catch (simpleError) {
@@ -282,9 +282,9 @@ export class BotCommands {
 Отправьте мне фото билета турнира, и я автоматически извлеку информацию.
 
 Или введите данные вручную в формате:
-\`Название турнира | Дата (ДД.ММ.ГГГГ) | Бай-ин | Площадка\`
+\`Название турнира | Дата (ДД.ММ.ГГГГ) | Бай-ин | Серия\`
 или
-\`Название турнира - Дата (ДД.ММ.ГГГГ) - Бай-ин - Площадка\`
+\`Название турнира - Дата (ДД.ММ.ГГГГ) - Бай-ин - Серия\`
 
 **Пример:**
 \`Sunday Special | 15.12.2024 | 500 | Aria Casino\`
@@ -330,8 +330,8 @@ export class BotCommands {
       if (parts.length < 4) {
         await ctx.reply(
           "❌ Неверный формат. Используйте:\n" +
-            "`Название | Дата | Бай-ин | Площадка` или\n" +
-            "`Название - Дата - Бай-ин - Площадка`",
+            "`Название | Дата | Бай-ин | Серия` или\n" +
+            "`Название - Дата - Бай-ин - Серия`",
           { parse_mode: "Markdown" },
         );
         return;
@@ -839,7 +839,7 @@ ID турнира: \`${newTournament.id}\`
         return;
       }
 
-      // Получаем текущую площадку пользователя
+      // Получаем текущую серию пользователя
       const currentVenue = await UserSettingsService.getCurrentVenue(userId);
 
       // Получаем турниры через API
@@ -861,7 +861,7 @@ ID турнира: \`${newTournament.id}\`
         return;
       }
 
-      // Фильтруем турниры по текущей площадке, если она установлена
+      // Фильтруем турниры по текущей серии, если она установлена
       if (currentVenue) {
         tournaments = tournaments.filter(
           (tournament: any) => tournament.venue === currentVenue,
@@ -869,7 +869,7 @@ ID турнира: \`${newTournament.id}\`
 
         if (tournaments.length === 0) {
           await ctx.reply(
-            `📊 У вас нет турниров на площадке "${escapeMarkdown(currentVenue)}" для статистики.\n\nИспользуйте \`/setvenue\` для установки другой площадки.`,
+            `📊 У вас нет турниров в серии "${escapeMarkdown(currentVenue)}" для статистики.\n\nИспользуйте \`/setvenue\` для установки другой серии.`,
             { parse_mode: "Markdown" },
           );
           return;
@@ -888,7 +888,7 @@ ID турнира: \`${newTournament.id}\`
       const itmRateText = `${stats.itmRate.toFixed(1)}%`;
 
       const venueHeader = currentVenue
-        ? `\n🏨 **Площадка:** ${escapeMarkdown(currentVenue)}\n`
+        ? `\n🏨 **Серия:** ${escapeMarkdown(currentVenue)}\n`
         : "";
 
       const statsMessage = `
@@ -1118,7 +1118,7 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
 
       case "venue":
         tournamentData.venue = value.trim();
-        await ctx.reply(`✅ Площадка изменена на: ${value.trim()}`);
+        await ctx.reply(`✅ Серия изменена на: ${value.trim()}`);
         break;
 
       default:
@@ -1230,7 +1230,7 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
       }
       if (task.venue) {
         tournamentData.venue = task.venue;
-        updates.push(`площадка: ${task.venue}`);
+        updates.push(`серия: ${task.venue}`);
       }
 
       session.tournamentData = tournamentData;
@@ -1260,7 +1260,7 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
 Например:
 • \`name:Новое название\`
 • \`buyin:500\`
-• \`venue:Новая площадка\`
+• \`venue:Новая серия\`
 
 Или введите \`done\` для завершения, \`cancel\` для отмены.
       `,
@@ -1287,7 +1287,7 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
     }
 
     try {
-      // Используем текущую площадку пользователя, если установлена
+      // Используем текущую серию пользователя, если установлена
       const userId = ctx.from?.id.toString();
       if (!userId) {
         await ctx.reply("❌ Не удалось определить пользователя Telegram.");
@@ -1335,7 +1335,7 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
 🎰 **${escapeMarkdown(tournament.name)}**
 📅 Дата: ${new Date(tournament.date).toLocaleDateString("ru-RU")}
 💵 Бай-ин: $${tournament.buyin}
-🏨 Площадка: ${escapeMarkdown(tournament.venue)}
+🏨 Серия: ${escapeMarkdown(tournament.venue)}
 
 Турнир добавлен в вашу базу данных.
         `;
@@ -1395,7 +1395,7 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
   }
 
   /**
-   * Команда /venue - показать текущую площадку
+   * Команда /venue - показать текущую серию
    */
   async showCurrentVenue(ctx: BotContext) {
     try {
@@ -1411,10 +1411,10 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
       if (!currentVenue) {
         await ctx.reply(
           `
-🏨 **Текущая площадка не установлена**
+🏨 **Текущая серия не установлена**
 
-Для установки площадки используйте команду:
-\`/setvenue Название площадки\`
+Для установки серии используйте команду:
+\`/setvenue Название серии\`
 
 Например: \`/setvenue PokerStars Live\`
         `,
@@ -1423,23 +1423,23 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
       } else {
         await ctx.reply(
           `
-🏨 **Текущая площадка:** ${escapeMarkdown(currentVenue)}
+🏨 **Текущая серия:** ${escapeMarkdown(currentVenue)}
 
-Все новые турниры будут создаваться на этой площадке.
+Все новые турниры будут создаваться в этой серии.
 
-Для изменения используйте: \`/setvenue Новая площадка\`
+Для изменения используйте: \`/setvenue Новая серия\`
         `,
           { parse_mode: "Markdown" },
         );
       }
     } catch (error) {
-      console.error("Ошибка получения текущей площадки:", error);
-      await ctx.reply("❌ Ошибка получения информации о площадке.");
+      console.error("Ошибка получения текущей серии:", error);
+      await ctx.reply("❌ Ошибка получения информации о серии.");
     }
   }
 
   /**
-   * Команда /setvenue - установить текущую площадку
+   * Команда /setvenue - установить текущую серию
    */
   async setCurrentVenue(ctx: BotContext) {
     try {
@@ -1459,7 +1459,7 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
           `
 ❌ **Неверный формат команды**
 
-Используйте: \`/setvenue Название площадки\`
+Используйте: \`/setvenue Название серии\`
 
 **Примеры:**
 • \`/setvenue PokerStars Live\`
@@ -1471,24 +1471,24 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
         return;
       }
 
-      // Извлекаем название площадки (все слова после команды)
+      // Извлекаем название серии (все слова после команды)
       const venueName = command.slice(1).join(" ").trim();
 
       if (venueName.length < 2) {
         await ctx.reply(
-          "❌ Название площадки слишком короткое (минимум 2 символа).",
+          "❌ Название серии слишком короткое (минимум 2 символа).",
         );
         return;
       }
 
       if (venueName.length > 100) {
         await ctx.reply(
-          "❌ Название площадки слишком длинное (максимум 100 символов).",
+          "❌ Название серии слишком длинное (максимум 100 символов).",
         );
         return;
       }
 
-      // Сохраняем площадку
+      // Сохраняем серию
       const updatedSettings = await UserSettingsService.updateCurrentVenue(
         userId,
         venueName,
@@ -1497,22 +1497,20 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
       if (updatedSettings) {
         await ctx.reply(
           `
-✅ **Площадка установлена:** ${escapeMarkdown(venueName)}
+✅ **Серия установлена:** ${escapeMarkdown(venueName)}
 
-Все новые турниры теперь будут создаваться на этой площадке.
+Все новые турниры теперь будут создаваться в этой серии.
 
-Для просмотра текущей площадки: \`/venue\`
+Для просмотра текущей серии: \`/venue\`
         `,
           { parse_mode: "Markdown" },
         );
       } else {
-        await ctx.reply(
-          "❌ Ошибка при сохранении площадки. Попробуйте еще раз.",
-        );
+        await ctx.reply("❌ Ошибка при сохранении серии. Попробуйте еще раз.");
       }
     } catch (error) {
-      console.error("Ошибка установки площадки:", error);
-      await ctx.reply("❌ Ошибка при установке площадки.");
+      console.error("Ошибка установки серии:", error);
+      await ctx.reply("❌ Ошибка при установке серии.");
     }
   }
 

@@ -309,7 +309,7 @@ function ResultsContent() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
               <Input
                 type="text"
-                placeholder="Поиск по названию, месту..."
+                placeholder="Поиск по названию, серии..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 label="Поиск"

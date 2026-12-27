@@ -94,6 +94,7 @@ export async function interpretTournamentEdit(
     `The user is editing an unsaved tournament draft.
 Current draft: ${JSON.stringify(draft)}
 Extract only the requested changes. If the user wants to save, set finish=true.
+The venue field is called "серия" in Russian.
 If the user wants to cancel, set cancel=true.
 Do not invent values.`,
     text,
