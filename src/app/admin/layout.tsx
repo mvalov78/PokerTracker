@@ -1,8 +1,11 @@
+"use client";
+
 /**
  * Layout для админ панели
  */
 
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
+import { ProtectedRoute } from "@/hooks/useAuth";
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -10,6 +13,8 @@ interface AdminLayoutProps {
 
 export default function AdminLayout({ children }: AdminLayoutProps) {
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">{children}</div>
+    <ProtectedRoute requireAdmin>
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">{children}</div>
+    </ProtectedRoute>
   );
 }

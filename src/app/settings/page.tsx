@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth, ProtectedRoute } from "@/hooks/useAuth";
+import TelegramIntegration from "@/components/TelegramIntegration";
 import Button from "@/components/ui/Button";
 import Card, { CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import Input, { Select, Textarea } from "@/components/ui/Input";
 import { Breadcrumbs } from "@/components/ui/Navigation";
 import { useToast } from "@/components/ui/Toast";
+import { ProtectedRoute, useAuth } from "@/hooks/useAuth";
 
 function SettingsContent() {
   const { user, profile } = useAuth();
@@ -229,6 +230,8 @@ function SettingsContent() {
         </div>
 
         <div className="space-y-8">
+          <TelegramIntegration />
+
           {/* Profile Settings */}
           <Card>
             <CardHeader>

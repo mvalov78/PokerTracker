@@ -1,12 +1,14 @@
 /**
- * Tests for TelegramIntegration component
+ * Границы:
+ * - несвязанный пользователь видит @TestPokerTrackerBot
+ * - кнопка создаёт код через /api/telegram/generate-code
+ * - placeholder @YourPokerTrackerBot больше не показывается
  */
 
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import TelegramIntegration from "@/components/TelegramIntegration";
 import { ToastProvider } from "@/components/ui/Toast";
-import { render, screen } from "@testing-library/react";
 
-// Mock useAuth hook
 jest.mock("@/hooks/useAuth", () => ({
   useAuth: jest.fn(() => ({
     user: { id: "user123" },
@@ -15,51 +17,51 @@ jest.mock("@/hooks/useAuth", () => ({
   })),
 }));
 
-// Helper to render with providers
 const renderWithProviders = (ui: React.ReactElement) => {
   return render(<ToastProvider>{ui}</ToastProvider>);
 };
 
 describe("TelegramIntegration Component", () => {
-  it("should render component", () => {
-    renderWithProviders(<TelegramIntegration />);
-    // Component should render without crashing
-    expect(screen.getAllByText(/Telegram/i).length).toBeGreaterThan(0);
-  });
-
-  it("should show linking instructions when not linked", () => {
-    renderWithProviders(<TelegramIntegration />);
-
-    // Should have some instructions or call-to-action
-    const elements = screen.getAllByText(/Telegram/i);
-    expect(elements.length).toBeGreaterThan(0);
-  });
-
-  it("should display Telegram status", () => {
-    const { useAuth } = require("@/hooks/useAuth");
-    useAuth.mockReturnValue({
-      user: { id: "user123" },
-      profile: { telegram_id: "123456789" },
-      isAuthenticated: true,
+  beforeEach(() => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, telegram: null }),
     });
-
-    renderWithProviders(<TelegramIntegration />);
-
-    // Should show linked status
-    expect(screen.getAllByText(/Telegram/i).length).toBeGreaterThan(0);
   });
 
-  it("should render for unauthenticated users", () => {
-    const { useAuth } = require("@/hooks/useAuth");
-    useAuth.mockReturnValue({
-      user: null,
-      profile: null,
-      isAuthenticated: false,
-    });
+  it("shows the real bot username in linking instructions", async () => {
+    renderWithProviders(<TelegramIntegration />);
+
+    expect(await screen.findByText(/@TestPokerTrackerBot/)).toBeInTheDocument();
+    expect(screen.queryByText(/YourPokerTrackerBot/)).not.toBeInTheDocument();
+  });
+
+  it("lets a signed-in user create a linking code", async () => {
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, telegram: null }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, code: "ABCD1234" }),
+      });
 
     renderWithProviders(<TelegramIntegration />);
 
-    // Should still render something
-    expect(screen.getAllByText(/Telegram/i).length).toBeGreaterThan(0);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Создать код связывания/ }),
+    );
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalledWith(
+        "/api/telegram/generate-code",
+        expect.objectContaining({
+          method: "POST",
+          credentials: "include",
+        }),
+      );
+    });
+    expect(await screen.findByText("ABCD1234")).toBeInTheDocument();
   });
 });

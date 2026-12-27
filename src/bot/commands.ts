@@ -8,7 +8,7 @@ import {
   isStrictResultText,
 } from "@/services/llmSessionTaskService";
 import { UserSettingsService } from "@/services/userSettingsService";
-import { type Tournament } from "../types";
+import type { Tournament } from "../types";
 import { botApiFetch, getBotApiUrl } from "./botApi";
 import type { BotContext } from "./index";
 import { escapeMarkdown } from "./utils";
@@ -250,6 +250,26 @@ export class BotCommands {
   }
 
   /**
+   * Команда /cancel — выйти из текущего режима ввода
+   */
+  async cancelCurrentAction(ctx: BotContext) {
+    const action = ctx.session?.currentAction;
+    if (action === "register_tournament") {
+      await this.handleTournamentRegistration(ctx, "/cancel");
+      return;
+    }
+    if (action === "add_result") {
+      await this.handleResultInput(ctx, "/cancel");
+      return;
+    }
+    if (action === "edit_tournament") {
+      await this.handleTournamentEdit(ctx, "/cancel");
+      return;
+    }
+    await ctx.reply("Сейчас нечего отменять.");
+  }
+
+  /**
    * Команда /register - начать регистрацию турнира
    */
   async registerTournament(ctx: BotContext) {
@@ -355,7 +375,32 @@ export class BotCommands {
         await ctx.reply("❌ Не удалось определить пользователя Telegram.");
         return;
       }
-      const newTournament = addTournament(tournamentData, userId);
+
+      const apiUrl = getApiUrl();
+      const response = await botApiFetch(`${apiUrl}/api/tournaments`, {
+        method: "POST",
+        body: JSON.stringify({
+          ...tournamentData,
+          userId,
+        }),
+      });
+
+      if (!response.ok) {
+        await ctx.reply(
+          "❌ Ошибка при регистрации турнира. Попробуйте еще раз.",
+        );
+        return;
+      }
+
+      const result = await response.json();
+      if (!result.success || !result.tournament) {
+        await ctx.reply(
+          "❌ Ошибка при регистрации турнира. Попробуйте еще раз.",
+        );
+        return;
+      }
+
+      const newTournament = result.tournament;
 
       // Сбрасываем состояние
       ctx.session!.currentAction = undefined;
@@ -760,8 +805,7 @@ ID турнира: \`${newTournament.id}\`
           : `-$${Math.abs(result.profit)}`;
 
       const pos = result.position ?? position;
-      const placeText =
-        pos === POSITION_UNKNOWN ? "не указано" : `${pos}`;
+      const placeText = pos === POSITION_UNKNOWN ? "не указано" : `${pos}`;
 
       const successMessage = `
 ✅ **Результат добавлен!**
@@ -903,9 +947,14 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
 
       tournaments.slice(0, 10).forEach((tournament: any, index: number) => {
         const date = new Date(tournament.date).toLocaleDateString("ru-RU");
-        const result = tournament.result || tournament.tournament_results?.[0] || tournament.tournament_results;
+        const result =
+          tournament.result ||
+          tournament.tournament_results?.[0] ||
+          tournament.tournament_results;
         const placeLabel =
-          result?.position === POSITION_UNKNOWN ? "—" : `${result?.position} место`;
+          result?.position === POSITION_UNKNOWN
+            ? "—"
+            : `${result?.position} место`;
         const status = result
           ? `🏆 ${placeLabel}, $${result.payout}`
           : "⏳ Ожидает результата";
@@ -1005,7 +1054,7 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
       return;
     }
 
-    if (["cancel", "отмена"].includes(text.toLowerCase())) {
+    if (["/cancel", "cancel", "отмена"].includes(text.toLowerCase())) {
       // Отменяем редактирование
       session.currentAction = undefined;
       session.tournamentData = undefined;

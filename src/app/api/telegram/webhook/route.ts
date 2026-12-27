@@ -114,6 +114,11 @@ function initializeWebhookBot() {
     await commands!.setCurrentVenue(ctx);
   });
 
+  webhookBot.command("cancel", async (ctx) => {
+    console.warn("[Telegram Webhook] Команда /cancel");
+    await commands!.cancelCurrentAction(ctx);
+  });
+
   // Обработка фотографий
   webhookBot.on("photo", async (ctx) => {
     console.warn("[Telegram Webhook] Получена фотография");
@@ -153,6 +158,15 @@ function initializeWebhookBot() {
           }
         : null,
     });
+
+    const commandName = text.split(/\s|@/)[0];
+    if (commandName === "/cancel") {
+      console.warn(
+        "[Telegram Webhook] Команда /cancel из текстового сообщения",
+      );
+      await commands!.cancelCurrentAction(ctx);
+      return;
+    }
 
     // Если текст является командой, пропускаем (обработается command handler)
     if (text.startsWith("/")) {
