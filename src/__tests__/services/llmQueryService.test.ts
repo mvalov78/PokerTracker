@@ -7,10 +7,21 @@
  * - неизвестный tool не роняет весь ответ, ошибка уходит обратно модели
  * - слишком много раундов tool calling
  * - после лимита раундов модель ещё может ответить по уже полученным данным
+ * - предыдущие реплики пользователя передаются в следующий запрос
+ * - успешный ответ сохраняется в историю
+ * - системный промпт фиксирует офлайн-турниры с Ante на BB
+ * - ошибка модели не записывает ход в историю
  */
 
 import { createOpenAIResponse } from "@/lib/openaiResponses";
-import { LlmQueryService } from "@/services/llmQueryService";
+import {
+  appendLlmHistory,
+  loadLlmHistory,
+} from "@/services/llmConversationStore";
+import {
+  LlmQueryService,
+  SYSTEM_INSTRUCTIONS,
+} from "@/services/llmQueryService";
 import { executePokerQueryTool } from "@/services/pokerQueryTools";
 
 jest.mock("@/lib/openaiResponses", () => ({
@@ -27,16 +38,25 @@ jest.mock("@/services/pokerQueryTools", () => ({
   executePokerQueryTool: jest.fn(),
 }));
 
+jest.mock("@/services/llmConversationStore", () => ({
+  loadLlmHistory: jest.fn(),
+  appendLlmHistory: jest.fn(),
+}));
+
 const { getOpenAIConfig } = jest.requireMock("@/lib/openaiResponses") as {
   getOpenAIConfig: jest.Mock;
 };
 const mockCreateOpenAIResponse = createOpenAIResponse as jest.Mock;
 const mockExecutePokerQueryTool = executePokerQueryTool as jest.Mock;
+const mockLoadLlmHistory = loadLlmHistory as jest.Mock;
+const mockAppendLlmHistory = appendLlmHistory as jest.Mock;
 
 describe("LlmQueryService", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     getOpenAIConfig.mockReturnValue({ apiKey: "sk-test", model: "gpt-6-luna" });
+    mockLoadLlmHistory.mockResolvedValue([]);
+    mockAppendLlmHistory.mockResolvedValue(undefined);
   });
 
   it("throws when OpenAI is not configured", async () => {
@@ -151,5 +171,53 @@ describe("LlmQueryService", () => {
         "проанализируй ROI всех сателлитов",
       ),
     ).resolves.toBe("ROI сателлитов 12%");
+  });
+
+  it("sends previous dialogue turns with the new question", async () => {
+    mockLoadLlmHistory.mockResolvedValue([
+      { role: "user", content: "дай последние 10 турниров" },
+      { role: "assistant", content: "Вот последние 10 турниров" },
+    ]);
+    mockCreateOpenAIResponse.mockResolvedValue({
+      id: "resp_1",
+      output_text: "ROI этих турниров 8%",
+      output: [],
+    });
+
+    await expect(
+      LlmQueryService.answerQuestion("user-1", "а какой у них ROI?"),
+    ).resolves.toBe("ROI этих турниров 8%");
+
+    expect(mockCreateOpenAIResponse).toHaveBeenCalledWith(
+      expect.objectContaining({
+        input: [
+          { role: "user", content: "дай последние 10 турниров" },
+          { role: "assistant", content: "Вот последние 10 турниров" },
+          { role: "user", content: "а какой у них ROI?" },
+        ],
+      }),
+    );
+    expect(mockAppendLlmHistory).toHaveBeenCalledWith(
+      "user-1",
+      "а какой у них ROI?",
+      "ROI этих турниров 8%",
+    );
+  });
+
+  it("pins the system prompt to offline tournaments with ante on BB", () => {
+    expect(SYSTEM_INSTRUCTIONS).toContain("offline poker tournaments");
+    expect(SYSTEM_INSTRUCTIONS).toContain("Ante on BB");
+    expect(SYSTEM_INSTRUCTIONS).toContain(
+      "Do not keep restating that the conversation is about offline tournaments",
+    );
+  });
+
+  it("does not save history when the model fails", async () => {
+    mockCreateOpenAIResponse.mockRejectedValue(new Error("socket hang up"));
+
+    await expect(
+      LlmQueryService.answerQuestion("user-1", "дай турниры"),
+    ).rejects.toThrow("socket hang up");
+    expect(mockAppendLlmHistory).not.toHaveBeenCalled();
   });
 });

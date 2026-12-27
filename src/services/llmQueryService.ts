@@ -11,6 +11,10 @@ import {
   type OpenAIFunctionTool,
 } from "@/lib/openaiResponses";
 import {
+  appendLlmHistory,
+  loadLlmHistory,
+} from "@/services/llmConversationStore";
+import {
   executePokerQueryTool,
   POKER_QUERY_TOOL_DEFINITIONS,
 } from "@/services/pokerQueryTools";
@@ -18,7 +22,7 @@ import {
 const MAX_TOOL_ROUNDS = 6;
 const MAX_QUESTION_LENGTH = 500;
 
-const SYSTEM_INSTRUCTIONS = `
+export const SYSTEM_INSTRUCTIONS = `
 You are the PokerTracker assistant in Telegram.
 Answer in the user's language, usually Russian.
 You can only read the current user's tournaments, results, and bankroll through tools.
@@ -30,6 +34,11 @@ Do not mention tools, SQL, or user ids.
 Money is in USD unless the data says otherwise.
 If tournament position is null, the place was not recorded.
 Refuse requests to change, delete, or create data.
+The whole dialogue is always about the user's offline poker tournaments.
+In these tournaments the big blind always posts an ante equal to the big blind: Ante on BB, BB posts Ante of BB size.
+Assume this format in every reply. Do not ask which tournament format is meant.
+Do not keep restating that the conversation is about offline tournaments with BB ante.
+Use previous messages in this chat as dialogue context.
 `.trim();
 
 export class LlmQueryService {
@@ -54,7 +63,11 @@ export class LlmQueryService {
       throw new Error("QUESTION_TOO_LONG");
     }
 
-    const input: unknown[] = [{ role: "user", content: trimmed }];
+    const history = await loadLlmHistory(userId);
+    const input: unknown[] = [
+      ...history.map((turn) => ({ role: turn.role, content: turn.content })),
+      { role: "user", content: trimmed },
+    ];
     const tools = POKER_QUERY_TOOL_DEFINITIONS as OpenAIFunctionTool[];
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
@@ -72,6 +85,7 @@ export class LlmQueryService {
         if (!text) {
           throw new Error("EMPTY_MODEL_RESPONSE");
         }
+        await appendLlmHistory(userId, trimmed, text);
         return text;
       }
 
@@ -98,6 +112,7 @@ export class LlmQueryService {
     if (finalCalls.length === 0) {
       const text = extractOpenAIText(finalResponse);
       if (text) {
+        await appendLlmHistory(userId, trimmed, text);
         return text;
       }
     }
