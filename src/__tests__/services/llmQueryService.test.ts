@@ -221,6 +221,10 @@ describe("LlmQueryService", () => {
     );
   });
 
+  it("names the venue field серия in Russian replies", () => {
+    expect(SYSTEM_INSTRUCTIONS).toContain('call the venue field "серия"');
+  });
+
   it("sends a video thumbnail together with the question", async () => {
     mockCreateOpenAIResponse.mockResolvedValue({
       id: "resp_1",

@@ -86,6 +86,7 @@ describe("OCR Integration Tests", () => {
     // Verify extracted data is displayed
     expect(screen.getByText("Test Tournament")).toBeInTheDocument();
     expect(screen.getByText("$100")).toBeInTheDocument();
+    expect(screen.getByText("Серия")).toBeInTheDocument();
     expect(screen.getByText("Test Casino")).toBeInTheDocument();
     expect(screen.getByText("Точность: 85%")).toBeInTheDocument();
 

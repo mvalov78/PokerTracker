@@ -57,26 +57,26 @@ export class PhotoHandler {
 
       const data = ocrResult.data!;
 
-      // Определяем финальную площадку (текущая пользователя или из OCR)
+      // Определяем финальную серию (текущая пользователя или из OCR)
       const telegramId = ctx.from?.id.toString();
       if (!telegramId) {
         await ctx.reply("❌ Не удалось определить пользователя Telegram.");
         return;
       }
       console.warn(
-        "🔍 [handleDocumentAsPhoto] Получаем текущую площадку пользователя:",
+        "🔍 [handleDocumentAsPhoto] Получаем текущую серию пользователя:",
         telegramId,
       );
       const currentVenueDoc =
         await UserSettingsService.getCurrentVenue(telegramId);
       console.warn(
-        "🏨 [handleDocumentAsPhoto] Текущая площадка пользователя:",
+        "🏨 [handleDocumentAsPhoto] Текущая серия пользователя:",
         currentVenueDoc,
       );
-      console.warn("🏨 [handleDocumentAsPhoto] Площадка из OCR:", data.venue);
+      console.warn("🏨 [handleDocumentAsPhoto] Серия из OCR:", data.venue);
       const finalVenueDoc = currentVenueDoc || data.venue || "Не указана";
       console.warn(
-        "🏨 [handleDocumentAsPhoto] Финальная площадка для отображения:",
+        "🏨 [handleDocumentAsPhoto] Финальная серия для отображения:",
         finalVenueDoc,
       );
 
@@ -92,10 +92,10 @@ export class PhotoHandler {
         return;
       }
 
-      // Сохраняем данные в сессии (с подстановкой финальной площадки)
+      // Сохраняем данные в сессии (с подстановкой финальной серии)
       ctx.session.ocrData = { ...data, venue: finalVenueDoc };
       console.warn(
-        "💾 Данные OCR из документа сохранены в сессии (с финальной площадкой):",
+        "💾 Данные OCR из документа сохранены в сессии (с финальной серией):",
         JSON.stringify(ctx.session.ocrData, null, 2),
       );
 
@@ -110,7 +110,7 @@ export class PhotoHandler {
 🎰 **Турнир:** ${escapeMarkdown(data.name || "Не определено")}
 📅 **Дата:** ${data.date ? new Date(data.date).toLocaleDateString("ru-RU") : "Не определена"}
 💵 **Бай-ин:** $${data.buyin || 0}
-🏨 **Площадка:** ${venueTextDoc}
+🏨 **Серия:** ${venueTextDoc}
 🎯 **Тип:** ${escapeMarkdown(data.tournamentType || "Freezeout")}
 
 Все верно? Нажмите ✅ для подтверждения или ❌ для отмены.
@@ -200,19 +200,19 @@ export class PhotoHandler {
 
       const data = ocrResult.data!;
 
-      // Определяем финальную площадку (текущая пользователя или из OCR)
+      // Определяем финальную серию (текущая пользователя или из OCR)
       const telegramId = ctx.from?.id.toString();
       if (!telegramId) {
         await ctx.reply("❌ Не удалось определить пользователя Telegram.");
         return;
       }
-      console.warn("🔍 Получаем текущую площадку пользователя:", telegramId);
+      console.warn("🔍 Получаем текущую серию пользователя:", telegramId);
       const currentVenue =
         await UserSettingsService.getCurrentVenue(telegramId);
-      console.warn("🏨 Текущая площадка пользователя:", currentVenue);
-      console.warn("🏨 Площадка из OCR:", data.venue);
+      console.warn("🏨 Текущая серия пользователя:", currentVenue);
+      console.warn("🏨 Серия из OCR:", data.venue);
       const finalVenue = currentVenue || data.venue || "Не указана";
-      console.warn("🏨 Финальная площадка для отображения:", finalVenue);
+      console.warn("🏨 Финальная серия для отображения:", finalVenue);
 
       // Проверяем инициализацию сессии
       if (!ctx.session) {
@@ -259,7 +259,7 @@ export class PhotoHandler {
 🎰 **Турнир:** ${escapeMarkdown(data.name || "Не определено")}
 📅 **Дата:** ${data.date ? new Date(data.date).toLocaleDateString("ru-RU") : "Не определена"}
 💵 **Бай-ин:** $${data.buyin || 0}
-🏨 **Площадка:** ${venueText}
+🏨 **Серия:** ${venueText}
 🎯 **Тип:** ${escapeMarkdown(data.tournamentType || "Freezeout")}
 
 Все верно? Нажмите ✅ для подтверждения или ❌ для отмены.
@@ -333,21 +333,21 @@ export class PhotoHandler {
         return;
       }
 
-      // Используем текущую площадку пользователя, если установлена, иначе берем из OCR
+      // Используем текущую серию пользователя, если установлена, иначе берем из OCR
       console.warn(
-        "🔍 [confirmTournament] Получаем текущую площадку пользователя:",
+        "🔍 [confirmTournament] Получаем текущую серию пользователя:",
         telegramId,
       );
       const currentVenue =
         await UserSettingsService.getCurrentVenue(telegramId);
       console.warn(
-        "🏨 [confirmTournament] Текущая площадка пользователя:",
+        "🏨 [confirmTournament] Текущая серия пользователя:",
         currentVenue,
       );
-      console.warn("🏨 [confirmTournament] Площадка из OCR:", data.venue);
+      console.warn("🏨 [confirmTournament] Серия из OCR:", data.venue);
       const venue = currentVenue || data.venue || "Не указано";
       console.warn(
-        "🏨 [confirmTournament] Финальная площадка для создания турнира:",
+        "🏨 [confirmTournament] Финальная серия для создания турнира:",
         venue,
       );
 
@@ -508,7 +508,7 @@ ID турнира: \`${newTournament.id}\`
 🎰 Турнир: ${escapeMarkdown(data.name || "Не определено")}
 📅 Дата: ${data.date ? new Date(data.date).toLocaleDateString("ru-RU") : "Не определена"}
 💵 Бай-ин: $${data.buyin || 0}
-🏨 Площадка: ${escapeMarkdown(data.venue || "Не указана")}
+🏨 Серия: ${escapeMarkdown(data.venue || "Не указана")}
 
 Введите исправления в формате:
 \`поле:значение\`
@@ -517,7 +517,7 @@ ID турнира: \`${newTournament.id}\`
 • \`name:Новое название\`
 • \`date:15.12.2024\`
 • \`buyin:500\`
-• \`venue:Новая площадка\`
+• \`venue:Новая серия\`
 
 Или напишите обычным языком, например: \`поставь бай-ин 300 и название Sunday Special\`
 

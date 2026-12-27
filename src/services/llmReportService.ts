@@ -123,7 +123,7 @@ async function buildTournamentsTable(
     headers: [
       "Турнир",
       "Дата",
-      "Площадка",
+      "Серия",
       "Бай-ин",
       "Тип",
       "Место",

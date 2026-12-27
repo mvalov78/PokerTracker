@@ -535,7 +535,7 @@ function TournamentDetailPageContent() {
                 </div>
 
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Площадка:</span>
+                  <span className="text-gray-600">Серия:</span>
                   <span className="font-medium">{tournament.venue}</span>
                 </div>
               </div>

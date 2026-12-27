@@ -309,7 +309,7 @@ describe('OCR Service', () => {
       const result = validateOCRData(dataWithMissingOptional)
 
       expect(result.isValid).toBe(true)
-      expect(result.warnings).toContain('Место проведения не определено')
+      expect(result.warnings).toContain('Серия не определена')
       expect(result.warnings).toContain('Стартовый стек не определен')
     })
 
@@ -342,7 +342,7 @@ describe('OCR Service', () => {
       expect(result.errors).toContain('Не удалось определить название турнира')
       expect(result.errors).toContain('Не удалось определить бай-ин')
       expect(result.errors).toContain('Не удалось определить дату турнира')
-      expect(result.warnings).toContain('Место проведения не определено')
+      expect(result.warnings).toContain('Серия не определена')
       expect(result.warnings).toContain('Стартовый стек не определен')
     })
   })
