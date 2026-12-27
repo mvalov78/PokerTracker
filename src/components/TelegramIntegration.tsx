@@ -1,10 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
 import Card, { CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
-import { useEffect, useState } from "react";
 
 interface TelegramSettings {
   telegramId: string | null;
@@ -30,6 +30,7 @@ export default function TelegramIntegration() {
     try {
       const response = await fetch("/api/telegram/generate-code", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId: user?.id }),
       });
@@ -66,6 +67,7 @@ export default function TelegramIntegration() {
     try {
       const response = await fetch("/api/telegram/unlink", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId: user?.id }),
       });
@@ -96,7 +98,9 @@ export default function TelegramIntegration() {
   // Check Telegram status
   const checkTelegramStatus = async () => {
     try {
-      const response = await fetch(`/api/telegram/status?userId=${user?.id}`);
+      const response = await fetch(`/api/telegram/status?userId=${user?.id}`, {
+        credentials: "include",
+      });
       const result = await response.json();
       if (result.success && result.telegram) {
         setTelegramSettings((prev) => ({
@@ -186,7 +190,18 @@ export default function TelegramIntegration() {
                 </h4>
                 <ol className="list-decimal list-inside space-y-1">
                   <li>Нажмите &quot;Создать код связывания&quot;</li>
-                  <li>Найдите бот @YourPokerTrackerBot в Telegram</li>
+                  <li>
+                    Найдите бот{" "}
+                    <a
+                      href="https://t.me/TestPokerTrackerBot"
+                      className="underline"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      @TestPokerTrackerBot
+                    </a>{" "}
+                    в Telegram
+                  </li>
                   <li>
                     Отправьте боту команду{" "}
                     <code className="bg-gray-100 px-1 rounded">/link КОД</code>

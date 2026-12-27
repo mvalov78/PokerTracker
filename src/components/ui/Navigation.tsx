@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "./Toast";
+import { cn } from "@/lib/utils";
 import Button from "./Button";
+import { useToast } from "./Toast";
 
 const navigationItems = [
   {
@@ -38,12 +38,6 @@ const navigationItems = [
     href: "/ocr-demo",
     icon: "🤖",
     description: "Тест распознавания билетов",
-  },
-  {
-    name: "Банкролл",
-    href: "/bankroll",
-    icon: "💰",
-    description: "Управление банкроллом",
   },
   {
     name: "Настройки",

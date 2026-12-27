@@ -838,13 +838,31 @@ describe("BotCommands", () => {
         },
       });
 
+      mockFetch({
+        success: true,
+        tournament: {
+          id: "t-1",
+          name: "Sunday Special",
+          date: "2024-12-15T00:00:00.000Z",
+          buyin: 500,
+          venue: "Aria Casino",
+        },
+      });
+
       await commands.handleTournamentRegistration(
         ctx as any,
         "Sunday Special | 15.12.2024 | 500 | Aria Casino",
       );
 
-      // Should process the input (implementation creates tournament)
-      expect(ctx.reply).toHaveBeenCalled();
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining("/api/tournaments"),
+        expect.objectContaining({ method: "POST" }),
+      );
+      expect(ctx.session.currentAction).toBeUndefined();
+      expect(ctx.reply).toHaveBeenCalledWith(
+        expect.stringContaining("Турнир успешно зарегистрирован"),
+        expect.objectContaining({ parse_mode: "Markdown" }),
+      );
     });
 
     it("should parse tournament data with - separator", async () => {
@@ -855,13 +873,48 @@ describe("BotCommands", () => {
         },
       });
 
+      mockFetch({
+        success: true,
+        tournament: {
+          id: "t-2",
+          name: "Sunday Special",
+          date: "2024-12-15T00:00:00.000Z",
+          buyin: 500,
+          venue: "Aria Casino",
+        },
+      });
+
       await commands.handleTournamentRegistration(
         ctx as any,
         "Sunday Special - 15.12.2024 - 500 - Aria Casino",
       );
 
-      // Should process the input (implementation creates tournament)
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining("/api/tournaments"),
+        expect.objectContaining({ method: "POST" }),
+      );
       expect(ctx.reply).toHaveBeenCalled();
+    });
+
+    it("keeps registration mode when the API save fails", async () => {
+      const ctx = createMockBotContext({
+        session: {
+          currentAction: "register_tournament",
+          tournamentData: {},
+        },
+      });
+
+      mockFetch({ success: false, error: "db down" }, 500);
+
+      await commands.handleTournamentRegistration(
+        ctx as any,
+        "Sunday Special | 15.12.2024 | 500 | Aria Casino",
+      );
+
+      expect(ctx.session.currentAction).toBe("register_tournament");
+      expect(ctx.reply).toHaveBeenCalledWith(
+        expect.stringContaining("Ошибка при регистрации"),
+      );
     });
 
     it("should show error for invalid format", async () => {
@@ -889,6 +942,22 @@ describe("BotCommands", () => {
       });
 
       await commands.handleTournamentRegistration(ctx as any, "/cancel");
+
+      expect(ctx.session.currentAction).toBeUndefined();
+      expect(ctx.reply).toHaveBeenCalledWith(
+        expect.stringContaining("отменена"),
+      );
+    });
+
+    it("leaves registration mode through cancelCurrentAction", async () => {
+      const ctx = createMockBotContext({
+        session: {
+          currentAction: "register_tournament",
+          tournamentData: {},
+        },
+      });
+
+      await commands.cancelCurrentAction(ctx as any);
 
       expect(ctx.session.currentAction).toBeUndefined();
       expect(ctx.reply).toHaveBeenCalledWith(

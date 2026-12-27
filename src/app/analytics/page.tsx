@@ -1,11 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import Button from "@/components/ui/Button";
 import Card, { CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { ProtectedRoute, useAuth } from "@/hooks/useAuth";
 import { useTournaments } from "@/hooks/useTournaments";
-import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
 
 function AnalyticsContent() {
   const router = useRouter();
@@ -489,9 +489,6 @@ function AnalyticsContent() {
         <div className="flex flex-col sm:flex-row justify-center gap-4">
           <Button onClick={() => router.push("/tournaments")} variant="primary">
             🎰 Перейти к турнирам
-          </Button>
-          <Button onClick={() => router.push("/bankroll")} variant="primary">
-            💰 Управление банкроллом
           </Button>
           <Button onClick={() => router.push("/")} variant="outline">
             ← Вернуться на главную

@@ -175,6 +175,10 @@ class PokerTrackerBot {
       console.warn("🤖 Получена команда /venue");
       await this.commands.showCurrentVenue(ctx);
     });
+    this.bot.command("cancel", async (ctx) => {
+      console.warn("🤖 Получена команда /cancel");
+      await this.commands.cancelCurrentAction(ctx);
+    });
     this.bot.command("setvenue", async (ctx) => {
       console.warn("🤖 Получена команда /setvenue");
       await this.commands.setCurrentVenue(ctx);
@@ -446,6 +450,9 @@ class PokerTrackerBot {
       case "settings":
         await this.commands.settings(ctx);
         break;
+      case "cancel":
+        await this.commands.cancelCurrentAction(ctx);
+        break;
       default:
         await ctx.reply?.(
           "❓ Неизвестная команда. Используйте /help для справки.",
@@ -467,6 +474,13 @@ class PokerTrackerBot {
 
     if (!text) {
       console.log("[BOT handleTextMessage] Текст пустой, выходим");
+      return;
+    }
+
+    const commandName = text.split(/\s|@/)[0];
+    if (commandName === "/cancel") {
+      console.log("[BOT handleTextMessage] → Команда /cancel");
+      await this.commands.cancelCurrentAction(ctx);
       return;
     }
 

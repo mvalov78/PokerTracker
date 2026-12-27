@@ -1,3 +1,5 @@
+import HomeAdminLinks from "@/components/HomeAdminLinks";
+
 export default function SimplePage() {
   return (
     <div className="min-h-screen bg-gray-100 p-8">
@@ -14,18 +16,6 @@ export default function SimplePage() {
             <a
               href="/tournaments"
               className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 inline-block"
-            >
-              Перейти
-            </a>
-          </div>
-
-          {/* Банкролл */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold mb-4">💰 Банкролл</h2>
-            <p className="text-gray-600 mb-4">Управление банкроллом</p>
-            <a
-              href="/bankroll"
-              className="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600 inline-block"
             >
               Перейти
             </a>
@@ -55,25 +45,7 @@ export default function SimplePage() {
             </a>
           </div>
 
-          {/* Telegram Bot */}
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold mb-4">🤖 Telegram Bot</h2>
-            <p className="text-gray-600 mb-4">Управление ботом</p>
-            <div className="space-y-2">
-              <a
-                href="/admin/bot"
-                className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 inline-block w-full text-center"
-              >
-                Админ панель
-              </a>
-              <a
-                href="/admin/bot-setup"
-                className="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 inline-block w-full text-center"
-              >
-                Настройка
-              </a>
-            </div>
-          </div>
+          <HomeAdminLinks />
 
           {/* Настройки */}
           <div className="bg-white rounded-lg shadow p-6">
@@ -125,9 +97,8 @@ export default function SimplePage() {
             📋 Быстрый старт
           </h2>
           <ol className="list-decimal list-inside space-y-2 text-blue-800">
-            <li>Настройте Telegram бота в разделе &quot;Настройка&quot;</li>
+            <li>Свяжите Telegram в разделе &quot;Настройки&quot;</li>
             <li>Добавьте первый турнир в разделе &quot;Турниры&quot;</li>
-            <li>Протестируйте бота через &quot;Админ панель&quot;</li>
             <li>Просматривайте статистику в &quot;Аналитика&quot;</li>
           </ol>
         </div>

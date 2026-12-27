@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/components/ui/Toast";
+import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
-import Input from "@/components/ui/Input";
 import Card, { CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import Input from "@/components/ui/Input";
+import { useToast } from "@/components/ui/Toast";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -214,20 +214,6 @@ export default function AuthPage() {
                 {isLogin ? "Войти" : "Зарегистрироваться"}
               </Button>
             </form>
-
-            {/* Demo credentials hint */}
-            {isLogin && (
-              <div className="mt-6 p-4 bg-blue-900/20 border border-blue-800 rounded-lg">
-                <p className="text-sm text-blue-200 mb-2">
-                  <strong>Демо данные для входа:</strong>
-                </p>
-                <p className="text-xs text-blue-300">
-                  Email: player@example.com
-                  <br />
-                  Пароль: password123
-                </p>
-              </div>
-            )}
 
             {/* Switch mode */}
             <div className="mt-6 text-center">
