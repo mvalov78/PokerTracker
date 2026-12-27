@@ -16,6 +16,9 @@ import { createMockAdminClient } from "../mocks/supabase";
 process.env.NEXT_PUBLIC_SUPABASE_URL = "http://localhost:54321";
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon-key";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-key";
+process.env.TELEGRAM_BOT_TOKEN = "test-bot-token";
+
+const BOT_HEADERS = { "x-bot-token": "test-bot-token" };
 
 // Create mock before jest.mock
 const mockSupabase = createMockAdminClient();
@@ -103,6 +106,7 @@ function createMockRequest(options: {
     method,
     url,
     headers: new Headers(headers),
+    cookies: { getAll: () => [] },
     nextUrl: new URL(url),
     json: jest.fn().mockResolvedValue(body),
     searchParams: new URLSearchParams(new URL(url).search),
@@ -174,6 +178,7 @@ describe("API Integration Tests", () => {
       const request = createMockRequest({
         method: "GET",
         url: "http://localhost:3000/api/tournaments?userId=111",
+        headers: BOT_HEADERS,
       });
 
       const response = await GET(request);
@@ -212,6 +217,7 @@ describe("API Integration Tests", () => {
       const request = createMockRequest({
         method: "POST",
         url: "http://localhost:3000/api/tournaments",
+        headers: BOT_HEADERS,
         body: tournamentData,
       });
 
@@ -238,6 +244,7 @@ describe("API Integration Tests", () => {
       const request = createMockRequest({
         method: "DELETE",
         url: `http://localhost:3000/api/tournaments?id=${tournamentId}&userId=111`,
+        headers: BOT_HEADERS,
       });
 
       const response = await DELETE(request);
@@ -269,6 +276,7 @@ describe("API Integration Tests", () => {
       const request = createMockRequest({
         method: "GET",
         url: "http://localhost:3000/api/tournaments/test-tournament-1?userId=111",
+        headers: BOT_HEADERS,
       });
 
       // Mock params
@@ -344,6 +352,7 @@ describe("API Integration Tests", () => {
       const request = createMockRequest({
         method: "PUT",
         url: "http://localhost:3000/api/tournaments/test-tournament-1",
+        headers: BOT_HEADERS,
         body: updateData,
       });
 
@@ -395,11 +404,10 @@ describe("Bot API Tests", () => {
       });
 
       const response = await POST(request);
-      expect(response.status).toBe(200);
+      expect(response.status).toBe(401);
 
       const data = await response.json();
-      expect(data.success).toBe(true);
-      expect(data.message).toBeDefined();
+      expect(data.success).toBe(false);
     });
 
     it("should handle bot polling stop", async () => {
@@ -412,11 +420,10 @@ describe("Bot API Tests", () => {
       });
 
       const response = await POST(request);
-      expect(response.status).toBe(200);
+      expect(response.status).toBe(401);
 
       const data = await response.json();
-      expect(data.success).toBe(true);
-      expect(data.message).toBeDefined();
+      expect(data.success).toBe(false);
     });
   });
 });
@@ -472,6 +479,7 @@ describe("Data Consistency Tests", () => {
     const createReq = createMockRequest({
       method: "POST",
       url: "http://localhost:3000/api/tournaments",
+      headers: BOT_HEADERS,
       body: tournamentData,
     });
 
@@ -485,6 +493,7 @@ describe("Data Consistency Tests", () => {
     const getReq = createMockRequest({
       method: "GET",
       url: "http://localhost:3000/api/tournaments?userId=222",
+      headers: BOT_HEADERS,
     });
 
     const getResponse = await getTournamentsApi(getReq);
@@ -529,6 +538,7 @@ describe("Data Consistency Tests", () => {
     const req = createMockRequest({
       method: "POST",
       url: "http://localhost:3000/api/tournaments",
+      headers: BOT_HEADERS,
       body: tournamentData,
     });
 
@@ -581,6 +591,20 @@ describe("Tournament owner isolation", () => {
     expect(getUserOrCreate).not.toHaveBeenCalled();
   });
 
+  it("rejects a Telegram id when the bot token is missing", async () => {
+    const { GET } = require("@/app/api/tournaments/route");
+    const { getUserOrCreate } = require("@/lib/supabase");
+
+    const request = createMockRequest({
+      method: "GET",
+      url: "http://localhost:3000/api/tournaments?userId=1001",
+    });
+
+    const response = await GET(request);
+    expect(response.status).toBe(401);
+    expect(getUserOrCreate).not.toHaveBeenCalled();
+  });
+
   it("returns only the tournaments of the resolved user", async () => {
     const { GET } = require("@/app/api/tournaments/route");
     const { getUserOrCreate } = require("@/lib/supabase");
@@ -594,6 +618,7 @@ describe("Tournament owner isolation", () => {
     const request = createMockRequest({
       method: "GET",
       url: "http://localhost:3000/api/tournaments?userId=1001",
+      headers: BOT_HEADERS,
     });
 
     const response = await GET(request);
@@ -647,6 +672,7 @@ describe("Tournament owner isolation", () => {
     const request = createMockRequest({
       method: "PUT",
       url: "http://localhost:3000/api/tournaments/private-tournament",
+      headers: BOT_HEADERS,
       body: {
         userId: "1003",
         result: { position: 1, payout: 10 },
@@ -673,6 +699,7 @@ describe("Tournament owner isolation", () => {
     const request = createMockRequest({
       method: "DELETE",
       url: "http://localhost:3000/api/tournaments?id=private-tournament&userId=1004",
+      headers: BOT_HEADERS,
     });
 
     const response = await DELETE(request);

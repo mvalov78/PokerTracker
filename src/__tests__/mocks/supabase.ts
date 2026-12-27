@@ -51,6 +51,13 @@ export function createMockSupabaseClient() {
     });
     chain.delete = jest.fn(function() { return chain; });
     chain.eq = jest.fn(function() { return chain; });
+    chain.maybeSingle = jest.fn(() => {
+      const data = dataSequence.length > 0
+        ? (dataSequence[callCount] ?? dataSequence[dataSequence.length - 1])
+        : mockData;
+      callCount++;
+      return Promise.resolve({ data, error: mockError });
+    });
     chain.single = jest.fn(() => {
       // Use data sequence if available, otherwise use mockData
       const data = dataSequence.length > 0 

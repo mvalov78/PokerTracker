@@ -1,17 +1,14 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase";
+import { getSessionUserId } from "@/lib/tournamentAccess";
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await request.json();
-
+    const userId = await getSessionUserId(request);
     if (!userId) {
       return NextResponse.json(
-        {
-          success: false,
-          error: "User ID is required",
-        },
-        { status: 400 },
+        { success: false, error: "Требуется авторизация" },
+        { status: 401 },
       );
     }
 
@@ -26,7 +23,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Отвязываем Telegram аккаунт
     const { error } = await supabaseAdmin
       .from("profiles")
       .update({ telegram_id: null })
@@ -43,7 +39,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Удаляем неиспользованные коды связывания
     await supabaseAdmin
       .from("telegram_linking_codes")
       .delete()
@@ -52,7 +47,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
     });
-  } catch {
+  } catch (error) {
     console.error("Error in unlink API:", error);
     return NextResponse.json(
       {

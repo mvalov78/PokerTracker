@@ -1,9 +1,9 @@
 # Tasks
 
 ## Active Task
-- **Title**: LLM file replies with Excel and PDF
-- **Status**: Done locally, not deployed
-- **Description**: Let the Telegram LLM attach Excel or PDF files when the user asks for a spreadsheet or PDF export. Tests: 616 passed.
+- **Title**: Multi-user isolation for web app and Telegram bot
+- **Status**: Implemented locally; live RLS still needs to be applied in Supabase
+- **Description**: Isolate player tournament data at API, bot, and database levels so several friends can test at the same time. New-user guide: `docs/NEW_USER_GUIDE.md`. SQL: `sql-scripts/enable-multiuser-rls.sql`.
 
 ## Backlog
 - **ID**: TASK-007
@@ -24,42 +24,9 @@
 - **Complexity**: Level 2 - Simple Enhancement
 - **Description**: Merge user-related services into a comprehensive user service.
 
-- **ID**: TASK-002
-- **Title**: Telegram Bot Performance Review
-- **Status**: Pending
-- **Complexity**: Level 2 - Simple Enhancement
-- **Description**: Review the Telegram bot implementation for performance issues and potential improvements.
-
-- **ID**: TASK-003
-- **Title**: Test Coverage Analysis
-- **Status**: Pending
-- **Complexity**: Level 2 - Simple Enhancement
-- **Description**: Analyze current test coverage and identify gaps in testing.
-
-- **ID**: TASK-004
-- **Title**: Database Query Optimization
-- **Status**: Pending
-- **Complexity**: Level 2 - Simple Enhancement
-- **Description**: Review database queries for potential optimization opportunities.
-
 ## Completed Tasks
 - **ID**: TASK-006
 - **Title**: Implement Chart Component Factory
 - **Status**: Completed & Archived
 - **Date**: 2025-10-30
-- **Description**: Implemented the chart component factory to reduce duplication in chart components.
 - **Archive**: [memory-bank/archive/archive-task-006.md](memory-bank/archive/archive-task-006.md)
-
-- **ID**: TASK-005
-- **Title**: Code Duplication Analysis and Refactoring Plan
-- **Status**: Completed & Archived
-- **Date**: 2025-10-30
-- **Description**: Analyzed the codebase for duplicated functionality and components, and created a comprehensive refactoring plan to improve code quality.
-- **Archive**: [memory-bank/archive/archive-task-005.md](memory-bank/archive/archive-task-005.md)
-
-- **ID**: TASK-001
-- **Title**: Initial Project Analysis
-- **Status**: Completed & Archived
-- **Date**: 2025-10-30
-- **Description**: Performed initial analysis of the PokerTracker codebase and created the Memory Bank structure.
-- **Archive**: [memory-bank/archive/archive-task-001.md](memory-bank/archive/archive-task-001.md)

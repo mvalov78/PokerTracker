@@ -6,6 +6,7 @@
 import type { BotContext } from "../index";
 import { processTicketImage } from "../../services/ocrService";
 import { UserSettingsService } from "@/services/userSettingsService";
+import { botApiFetch } from "../botApi";
 import { escapeMarkdown } from "../utils";
 
 export class PhotoHandler {
@@ -57,7 +58,11 @@ export class PhotoHandler {
       const data = ocrResult.data!;
 
       // Определяем финальную площадку (текущая пользователя или из OCR)
-      const telegramId = ctx.from?.id.toString() || "user-1";
+      const telegramId = ctx.from?.id.toString();
+      if (!telegramId) {
+        await ctx.reply("❌ Не удалось определить пользователя Telegram.");
+        return;
+      }
       console.warn(
         "🔍 [handleDocumentAsPhoto] Получаем текущую площадку пользователя:",
         telegramId,
@@ -196,7 +201,11 @@ export class PhotoHandler {
       const data = ocrResult.data!;
 
       // Определяем финальную площадку (текущая пользователя или из OCR)
-      const telegramId = ctx.from?.id.toString() || "user-1";
+      const telegramId = ctx.from?.id.toString();
+      if (!telegramId) {
+        await ctx.reply("❌ Не удалось определить пользователя Telegram.");
+        return;
+      }
       console.warn("🔍 Получаем текущую площадку пользователя:", telegramId);
       const currentVenue =
         await UserSettingsService.getCurrentVenue(telegramId);
@@ -373,11 +382,8 @@ export class PhotoHandler {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 секунд timeout
 
-      const apiResponse = await fetch(apiEndpoint, {
+      const apiResponse = await botApiFetch(apiEndpoint, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
         body: JSON.stringify(tournamentData),
         signal: controller.signal,
       });

@@ -2,8 +2,17 @@ import { createAdminClient } from "@/lib/supabase";
 import { type NextRequest, NextResponse } from "next/server";
 
 // Получение настроек бота
-export async function GET(_request: NextRequest) {
+export async function GET(request: NextRequest) {
   try {
+    const { requireAdminSession } = await import("@/lib/tournamentAccess");
+    const admin = await requireAdminSession(request);
+    if ("error" in admin) {
+      return NextResponse.json(
+        { success: false, error: admin.error },
+        { status: admin.status },
+      );
+    }
+
     const supabase = createAdminClient();
     if (!supabase) {
       return NextResponse.json(
@@ -63,6 +72,15 @@ export async function GET(_request: NextRequest) {
 // Обновление настроек бота
 export async function POST(request: NextRequest) {
   try {
+    const { requireAdminSession } = await import("@/lib/tournamentAccess");
+    const admin = await requireAdminSession(request);
+    if ("error" in admin) {
+      return NextResponse.json(
+        { success: false, error: admin.error },
+        { status: admin.status },
+      );
+    }
+
     const { settingKey, settingValue } = await request.json();
 
     if (!settingKey || settingValue === undefined) {

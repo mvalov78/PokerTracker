@@ -5,6 +5,15 @@ import { getBotInstance } from "../../../../bot";
 // Переключение режима бота
 export async function POST(request: NextRequest) {
   try {
+    const { requireAdminSession } = await import("@/lib/tournamentAccess");
+    const admin = await requireAdminSession(request);
+    if ("error" in admin) {
+      return NextResponse.json(
+        { success: false, error: admin.error },
+        { status: admin.status },
+      );
+    }
+
     const { mode, webhookUrl } = await request.json();
 
     if (!mode || !["polling", "webhook"].includes(mode)) {
@@ -196,8 +205,17 @@ export async function POST(request: NextRequest) {
 }
 
 // Получение информации о текущем режиме
-export async function GET(_request: NextRequest) {
+export async function GET(request: NextRequest) {
   try {
+    const { requireAdminSession } = await import("@/lib/tournamentAccess");
+    const admin = await requireAdminSession(request);
+    if ("error" in admin) {
+      return NextResponse.json(
+        { success: false, error: admin.error },
+        { status: admin.status },
+      );
+    }
+
     const supabase = createAdminClient();
     if (!supabase) {
       return NextResponse.json(

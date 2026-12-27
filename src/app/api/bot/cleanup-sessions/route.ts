@@ -3,6 +3,15 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
   try {
+    const { requireAdminSession } = await import("@/lib/tournamentAccess");
+    const admin = await requireAdminSession(request);
+    if ("error" in admin) {
+      return NextResponse.json(
+        { success: false, error: admin.error },
+        { status: admin.status },
+      );
+    }
+
     const cleanedCount = await BotSessionService.cleanupExpiredSessions();
 
     return NextResponse.json({

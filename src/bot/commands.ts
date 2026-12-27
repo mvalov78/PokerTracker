@@ -9,6 +9,7 @@ import {
 } from "@/services/llmSessionTaskService";
 import { UserSettingsService } from "@/services/userSettingsService";
 import { type Tournament } from "../types";
+import { botApiFetch, getBotApiUrl } from "./botApi";
 import type { BotContext } from "./index";
 import { escapeMarkdown } from "./utils";
 
@@ -16,19 +17,7 @@ import { escapeMarkdown } from "./utils";
  * Получить API URL для текущего окружения
  */
 function getApiUrl(): string {
-  const appUrl =
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    process.env.VERCEL_URL ||
-    "http://localhost:3000";
-
-  // Если URL начинается с http/https - используем как есть
-  if (appUrl.startsWith("http")) {
-    return appUrl;
-  }
-
-  // Иначе добавляем https протокол (для Vercel URL)
-  return `https://${appUrl}`;
+  return getBotApiUrl();
 }
 
 /** Значение position в БД, когда введён только выигрыш (место не указывали). В схеме position > 0. */
@@ -68,9 +57,9 @@ export class BotCommands {
 Можно прислать голосовое или видео — бот расшифрует его и ответит как на текст
 
 **Быстрый старт:**
-1️⃣ Установите площадку: \`/setvenue PokerStars Live\`
-2️⃣ Отправьте фото билета турнира
-3️⃣ Дополните информацию при необходимости
+1️⃣ Зарегистрируйтесь на сайте и свяжите Telegram через /link
+2️⃣ Установите площадку: \`/setvenue PokerStars Live\`
+3️⃣ Отправьте фото билета турнира
 4️⃣ После турнира добавьте результат
 
 Удачи за столами! 🍀
@@ -122,9 +111,8 @@ export class BotCommands {
 
       // Отправляем запрос к API для связывания
       const apiUrl = getApiUrl();
-      const response = await fetch(`${apiUrl}/api/telegram/link`, {
+      const response = await botApiFetch(`${apiUrl}/api/telegram/link`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           telegramId: telegramId.toString(),
           linkingCode: linkingCode,
@@ -362,7 +350,11 @@ export class BotCommands {
         structure: "NL Hold'em",
       };
 
-      const userId = ctx.from?.id.toString() || "user-1";
+      const userId = ctx.from?.id.toString();
+      if (!userId) {
+        await ctx.reply("❌ Не удалось определить пользователя Telegram.");
+        return;
+      }
       const newTournament = addTournament(tournamentData, userId);
 
       // Сбрасываем состояние
@@ -394,11 +386,15 @@ ID турнира: \`${newTournament.id}\`
    */
   async addResult(ctx: BotContext) {
     try {
-      const userId = ctx.from?.id.toString() || "user-1";
+      const userId = ctx.from?.id.toString();
+      if (!userId) {
+        await ctx.reply("❌ Не удалось определить пользователя Telegram.");
+        return;
+      }
 
       // Получаем турниры через API
       const apiUrl = getApiUrl();
-      const apiResponse = await fetch(
+      const apiResponse = await botApiFetch(
         `${apiUrl}/api/tournaments?userId=${userId}`,
       );
       if (!apiResponse.ok) {
@@ -650,9 +646,8 @@ ID турнира: \`${newTournament.id}\`
         JSON.stringify({ result: resultData }, null, 2),
       );
 
-      const updateResponse = await fetch(requestUrl, {
+      const updateResponse = await botApiFetch(requestUrl, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           result: resultData,
           userId: ctx.from?.id?.toString(),
@@ -795,13 +790,17 @@ ID турнира: \`${newTournament.id}\`
   async getStats(ctx: BotContext) {
     try {
       const userId = ctx.from?.id.toString();
+      if (!userId) {
+        await ctx.reply("❌ Не удалось определить пользователя Telegram.");
+        return;
+      }
 
       // Получаем текущую площадку пользователя
-      const currentVenue = await UserSettingsService.getCurrentVenue(userId!);
+      const currentVenue = await UserSettingsService.getCurrentVenue(userId);
 
       // Получаем турниры через API
       const apiUrl = getApiUrl();
-      const apiResponse = await fetch(
+      const apiResponse = await botApiFetch(
         `${apiUrl}/api/tournaments?userId=${userId}`,
       );
 
@@ -876,10 +875,14 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
   async listTournaments(ctx: BotContext) {
     try {
       const userId = ctx.from?.id.toString();
+      if (!userId) {
+        await ctx.reply("❌ Не удалось определить пользователя Telegram.");
+        return;
+      }
 
       // Получаем турниры через API
       const apiUrl = getApiUrl();
-      const apiResponse = await fetch(
+      const apiResponse = await botApiFetch(
         `${apiUrl}/api/tournaments?userId=${userId}`,
       );
 
@@ -1237,7 +1240,11 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
     try {
       // Используем текущую площадку пользователя, если установлена
       const userId = ctx.from?.id.toString();
-      const currentVenue = await UserSettingsService.getCurrentVenue(userId!);
+      if (!userId) {
+        await ctx.reply("❌ Не удалось определить пользователя Telegram.");
+        return;
+      }
+      const currentVenue = await UserSettingsService.getCurrentVenue(userId);
       if (currentVenue) {
         tournamentData.venue = currentVenue;
       } else if (
@@ -1250,9 +1257,8 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
 
       // Создаем турнир через API
       const apiUrl = getApiUrl();
-      const response = await fetch(`${apiUrl}/api/tournaments`, {
+      const response = await botApiFetch(`${apiUrl}/api/tournaments`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...tournamentData,
           userId,

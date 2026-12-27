@@ -75,6 +75,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       if (error) {
         console.error("🔴 Error fetching profile:", error);
+        if (error.code === "PGRST116") {
+          const { data: created, error: createError } = await supabase
+            .from("profiles")
+            .insert({
+              id: userId,
+              role: "player",
+            })
+            .select()
+            .single();
+          if (!createError && created) {
+            return created;
+          }
+        }
         // Return a basic profile structure if fetch fails
         return {
           id: userId,
@@ -297,10 +310,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
 
     try {
+      const { role: _role, id: _id, ...safeUpdates } = updates;
       const { data, error } = await supabase
         .from("profiles")
         .update({
-          ...updates,
+          ...safeUpdates,
           updated_at: new Date().toISOString(),
         })
         .eq("id", user.id)

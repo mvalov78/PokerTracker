@@ -1,24 +1,25 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { createClientComponentClient } from "@/lib/supabase";
+import { createAdminClient } from "@/lib/supabase";
+import { getSessionUserId } from "@/lib/tournamentAccess";
 
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get("userId");
-
+    const userId = await getSessionUserId(request);
     if (!userId) {
       return NextResponse.json(
-        {
-          success: false,
-          error: "User ID is required",
-        },
-        { status: 400 },
+        { success: false, error: "Требуется авторизация" },
+        { status: 401 },
       );
     }
 
-    const supabase = createClientComponentClient();
+    const supabase = createAdminClient();
+    if (!supabase) {
+      return NextResponse.json(
+        { success: false, error: "Admin client not available" },
+        { status: 500 },
+      );
+    }
 
-    // Проверяем статус связывания Telegram
     const { data: profile, error } = await supabase
       .from("profiles")
       .select("telegram_id")

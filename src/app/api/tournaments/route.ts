@@ -220,7 +220,10 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const success = await TournamentService.deleteTournament(tournamentId);
+    const success = await TournamentService.deleteTournament(
+      tournamentId,
+      actorId,
+    );
 
     if (success) {
       return new NextResponse(

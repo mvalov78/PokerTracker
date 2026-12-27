@@ -250,7 +250,8 @@ export async function PUT(
       const { error: updateError } = await supabase
         .from("tournaments")
         .update(updateData)
-        .eq("id", tournamentId);
+        .eq("id", tournamentId)
+        .eq("user_id", actorId);
 
       if (updateError) {
         console.error("Ошибка обновления турнира:", updateError);
@@ -358,7 +359,10 @@ export async function DELETE(
       );
     }
 
-    const success = await TournamentService.deleteTournament(tournamentId);
+    const success = await TournamentService.deleteTournament(
+      tournamentId,
+      actorId,
+    );
 
     if (!success) {
       return new NextResponse(

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import type { NextRequest } from "next/server";
+import { isTrustedBotRequest } from "@/lib/botRequestAuth";
 import { getUserOrCreate } from "@/lib/supabase";
 
 export function normalizeTelegramId(value: unknown): number | null {
@@ -29,8 +30,11 @@ export async function getSessionUserId(
   try {
     const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
       cookies: {
-        get(name: string) {
-          return request.cookies?.get?.(name)?.value;
+        getAll() {
+          return request.cookies?.getAll?.() ?? [];
+        },
+        setAll() {
+          // Route handlers only need to read the current session.
         },
       },
     });
@@ -47,10 +51,33 @@ export async function getSessionUserId(
   }
 }
 
+export async function getSessionAdminRole(
+  request: NextRequest,
+): Promise<{ userId: string; isAdmin: boolean } | null> {
+  const userId = await getSessionUserId(request);
+  if (!userId) {
+    return null;
+  }
+
+  const { createAdminClient } = await import("@/lib/supabase");
+  const supabase = createAdminClient();
+  if (!supabase) {
+    return { userId, isAdmin: false };
+  }
+
+  const { data } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .single();
+
+  return { userId, isAdmin: data?.role === "admin" };
+}
+
 /**
- * Владелец турниров для этого запроса.
- * Сессия сайта важнее query/body: вошедший пользователь не может запросить чужой userId.
- * Без сессии принимается только числовой Telegram ID бота.
+ * Owner of tournament data for this request.
+ * A signed-in web session always wins over query/body ids.
+ * Without a session, a Telegram id is accepted only from the bot itself.
  */
 export async function resolveTournamentActor(
   request: NextRequest,
@@ -61,13 +88,30 @@ export async function resolveTournamentActor(
     return sessionUserId;
   }
 
+  if (!isTrustedBotRequest(request)) {
+    return null;
+  }
+
   const telegramId = normalizeTelegramId(explicitUserId);
-  if (telegramId == null) {
+  if (telegramId === null) {
     return null;
   }
 
   const profile = await getUserOrCreate(telegramId);
   return profile?.id ?? null;
+}
+
+export async function requireAdminSession(
+  request: NextRequest,
+): Promise<{ userId: string } | { error: string; status: number }> {
+  const session = await getSessionAdminRole(request);
+  if (!session) {
+    return { error: "Требуется авторизация", status: 401 };
+  }
+  if (!session.isAdmin) {
+    return { error: "Требуются права администратора", status: 403 };
+  }
+  return { userId: session.userId };
 }
 
 export function filterOwnedTournaments<T extends { user_id?: string | null }>(

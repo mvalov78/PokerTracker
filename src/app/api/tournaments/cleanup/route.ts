@@ -2,11 +2,20 @@
  * API роут для очистки сиротских данных турниров
  */
 
-import { NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
+import { requireAdminSession } from "@/lib/tournamentAccess";
 import { TournamentService } from "@/services/tournamentService";
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   try {
+    const admin = await requireAdminSession(request);
+    if ("error" in admin) {
+      return NextResponse.json(
+        { success: false, error: admin.error },
+        { status: admin.status },
+      );
+    }
+
     const isSupabaseConfigured =
       process.env.NEXT_PUBLIC_SUPABASE_URL &&
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -36,7 +45,7 @@ export async function POST() {
           results.orphanedTransactions,
       },
     });
-  } catch {
+  } catch (error) {
     console.error("Ошибка при очистке данных:", error);
     return NextResponse.json(
       {

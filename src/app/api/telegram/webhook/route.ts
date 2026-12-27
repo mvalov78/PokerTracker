@@ -5,6 +5,7 @@
 
 import { type NextRequest, NextResponse } from "next/server";
 import { Telegraf } from "telegraf";
+import { isTrustedTelegramWebhook } from "@/lib/botRequestAuth";
 import type { BotContext } from "../../../../bot";
 import { BotCommands } from "../../../../bot/commands";
 import { LlmMediaHandler } from "../../../../bot/handlers/llmMediaHandler";
@@ -272,6 +273,13 @@ function initializeWebhookBot() {
  */
 export async function POST(request: NextRequest) {
   try {
+    if (!isTrustedTelegramWebhook(request)) {
+      return NextResponse.json(
+        { ok: false, error: "Invalid webhook secret" },
+        { status: 401 },
+      );
+    }
+
     // Получаем тело запроса от Telegram
     const update = await request.json();
 

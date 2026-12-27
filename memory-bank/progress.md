@@ -1,8 +1,9 @@
 # PokerTracker Progress Tracking
 
 ## Current Tasks
-- Free-language edit and result modes are on production.
-- LLM Excel and PDF file replies are ready locally. Waiting for deploy.
+- Multi-user isolation is implemented in code. Full suite: 742 passed.
+- Live RLS is still open: the public anon key can read every player's tournaments until `sql-scripts/enable-multiuser-rls.sql` is executed.
+- New-user guide: `docs/NEW_USER_GUIDE.md`.
 
 ## Completed Tasks
 

@@ -3,10 +3,19 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdminSession } from "@/lib/tournamentAccess";
 import { getBotInstance, initializeBot } from "../../../../bot";
 
 export async function POST(request: NextRequest) {
   try {
+    const admin = await requireAdminSession(request);
+    if ("error" in admin) {
+      return NextResponse.json(
+        { error: admin.error },
+        { status: admin.status },
+      );
+    }
+
     const body = await request.json();
     const { action, data } = body;
 

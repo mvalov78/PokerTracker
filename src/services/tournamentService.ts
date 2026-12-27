@@ -203,12 +203,23 @@ export class TournamentService {
   }
 
   // Удалить турнир
-  static async deleteTournament(tournamentId: string): Promise<boolean> {
-    const supabase = createClientComponentClient();
-    const { error } = await supabase
-      .from("tournaments")
-      .delete()
-      .eq("id", tournamentId);
+  static async deleteTournament(
+    tournamentId: string,
+    ownerId?: string,
+  ): Promise<boolean> {
+    const supabase = ownerId
+      ? createAdminClient()
+      : createClientComponentClient();
+    if (!supabase) {
+      throw new Error("Database unavailable");
+    }
+
+    let query = supabase.from("tournaments").delete().eq("id", tournamentId);
+    if (ownerId) {
+      query = query.eq("user_id", ownerId);
+    }
+
+    const { error } = await query;
 
     if (error) {
       throw new Error(`Failed to delete tournament: ${error.message}`);
