@@ -35,11 +35,18 @@ const customJestConfig = {
   transform: {
     "^.+\\.(js|jsx|ts|tsx)$": ["babel-jest", { presets: ["next/babel"] }],
   },
-  transformIgnorePatterns: [
-    "/node_modules/",
-    "^.+\\.module\\.(css|sass|scss)$",
-  ],
 };
 
+const PDFKIT_PACKAGES =
+  "geist|pdfkit|fontkit|linebreak|png-js|jpeg-exif|unicode-properties|unicode-trie|dfa|clone|brotli|restructure|tiny-inflate";
+
 // createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async
-module.exports = createJestConfig(customJestConfig);
+module.exports = async () => {
+  const config = await createJestConfig(customJestConfig)();
+  config.transformIgnorePatterns = [
+    `/node_modules/(?!.pnpm)(?!(${PDFKIT_PACKAGES})/)`,
+    `/node_modules/.pnpm/(?!(${PDFKIT_PACKAGES})@)`,
+    "^.+\\.module\\.(css|sass|scss)$",
+  ];
+  return config;
+};

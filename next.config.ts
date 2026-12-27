@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  serverExternalPackages: ["exceljs", "pdfkit"],
+  outputFileTracingIncludes: {
+    "/api/telegram/webhook": ["./src/assets/fonts/NotoSans-Regular.ttf"],
+  },
   eslint: {
     ignoreDuringBuilds: true,
   },

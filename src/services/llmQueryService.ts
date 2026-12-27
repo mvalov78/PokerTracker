@@ -14,6 +14,11 @@ import {
   appendLlmHistory,
   loadLlmHistory,
 } from "@/services/llmConversationStore";
+import type { ReportFile } from "@/services/llmReportExport";
+import {
+  executeLlmExport,
+  type LlmExportResult,
+} from "@/services/llmReportService";
 import {
   executePokerQueryTool,
   POKER_QUERY_TOOL_DEFINITIONS,
@@ -21,6 +26,12 @@ import {
 
 const MAX_TOOL_ROUNDS = 6;
 const MAX_QUESTION_LENGTH = 2000;
+const MAX_EXPORT_FILES = 2;
+
+export interface LlmAnswer {
+  text: string;
+  files: ReportFile[];
+}
 
 export const SYSTEM_INSTRUCTIONS = `
 You are the PokerTracker assistant in Telegram.
@@ -34,6 +45,9 @@ Do not mention tools, SQL, or user ids.
 Money is in USD unless the data says otherwise.
 If tournament position is null, the place was not recorded.
 Refuse requests to change, delete, or create data.
+If the user asks for a file, Excel, xls, xlsx, spreadsheet, PDF, or выгрузка, call export_report.
+After export_report succeeds, reply with a short confirmation. The bot will attach the file.
+Do not paste a long table in chat when the user asked for a file.
 The whole dialogue is always about the user's offline poker tournaments.
 In these tournaments the big blind always posts an ante equal to the big blind: Ante on BB, BB posts Ante of BB size.
 Assume this format in every reply. Do not ask which tournament format is meant.
@@ -50,7 +64,7 @@ export class LlmQueryService {
     userId: string,
     question: string,
     options?: { imageDataUrl?: string },
-  ): Promise<string> {
+  ): Promise<LlmAnswer> {
     const config = getOpenAIConfig();
     if (!config) {
       throw new Error("LLM_NOT_CONFIGURED");
@@ -80,6 +94,7 @@ export class LlmQueryService {
       { role: "user", content: currentContent },
     ];
     const tools = POKER_QUERY_TOOL_DEFINITIONS as OpenAIFunctionTool[];
+    const files: ReportFile[] = [];
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       const response = await createOpenAIResponse({
@@ -96,14 +111,19 @@ export class LlmQueryService {
         if (!text) {
           throw new Error("EMPTY_MODEL_RESPONSE");
         }
-        await appendLlmHistory(userId, trimmed, text);
-        return text;
+        await appendLlmHistory(userId, trimmed, historyText(text, files));
+        return { text, files };
       }
 
       input.push(...(response.output || []));
 
       for (const call of functionCalls) {
-        const output = await runToolCall(userId, call.name, call.arguments);
+        const output = await runToolCall(
+          userId,
+          call.name,
+          call.arguments,
+          files,
+        );
         input.push({
           type: "function_call_output",
           call_id: call.call_id,
@@ -123,8 +143,8 @@ export class LlmQueryService {
     if (finalCalls.length === 0) {
       const text = extractOpenAIText(finalResponse);
       if (text) {
-        await appendLlmHistory(userId, trimmed, text);
-        return text;
+        await appendLlmHistory(userId, trimmed, historyText(text, files));
+        return { text, files };
       }
     }
 
@@ -136,15 +156,31 @@ async function runToolCall(
   userId: string,
   toolName: string,
   rawArguments: string,
+  files: ReportFile[],
 ): Promise<string> {
   try {
     const parsed = parseToolArguments(rawArguments);
+    if (toolName === "export_report") {
+      if (files.length >= MAX_EXPORT_FILES) {
+        return JSON.stringify({ error: "Too many files in one answer" });
+      }
+      const exported: LlmExportResult = await executeLlmExport(userId, parsed);
+      files.push(exported.file);
+      return JSON.stringify(exported.summary);
+    }
     const result = await executePokerQueryTool(userId, toolName, parsed);
     return JSON.stringify(result);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Tool failed";
     return JSON.stringify({ error: message });
   }
+}
+
+function historyText(text: string, files: ReportFile[]): string {
+  if (files.length === 0) {
+    return text;
+  }
+  return `${text}\nФайлы: ${files.map((file) => file.filename).join(", ")}`;
 }
 
 function parseToolArguments(rawArguments: string): unknown {

@@ -12,6 +12,8 @@
  * - системный промпт фиксирует офлайн-турниры с Ante на BB
  * - ошибка модели не записывает ход в историю
  * - превью видео передаётся модели вместе с вопросом
+ * - export_report собирает файл на сервере и возвращает его вместе с текстом
+ * - больше двух файлов за один ответ не создаётся
  */
 
 import { createOpenAIResponse } from "@/lib/openaiResponses";
@@ -23,6 +25,7 @@ import {
   LlmQueryService,
   SYSTEM_INSTRUCTIONS,
 } from "@/services/llmQueryService";
+import { executeLlmExport } from "@/services/llmReportService";
 import { executePokerQueryTool } from "@/services/pokerQueryTools";
 
 jest.mock("@/lib/openaiResponses", () => ({
@@ -39,6 +42,10 @@ jest.mock("@/services/pokerQueryTools", () => ({
   executePokerQueryTool: jest.fn(),
 }));
 
+jest.mock("@/services/llmReportService", () => ({
+  executeLlmExport: jest.fn(),
+}));
+
 jest.mock("@/services/llmConversationStore", () => ({
   loadLlmHistory: jest.fn(),
   appendLlmHistory: jest.fn(),
@@ -49,6 +56,7 @@ const { getOpenAIConfig } = jest.requireMock("@/lib/openaiResponses") as {
 };
 const mockCreateOpenAIResponse = createOpenAIResponse as jest.Mock;
 const mockExecutePokerQueryTool = executePokerQueryTool as jest.Mock;
+const mockExecuteLlmExport = executeLlmExport as jest.Mock;
 const mockLoadLlmHistory = loadLlmHistory as jest.Mock;
 const mockAppendLlmHistory = appendLlmHistory as jest.Mock;
 
@@ -88,7 +96,7 @@ describe("LlmQueryService", () => {
 
     await expect(
       LlmQueryService.answerQuestion("user-1", "привет"),
-    ).resolves.toBe("Готово");
+    ).resolves.toEqual({ text: "Готово", files: [] });
     expect(mockExecutePokerQueryTool).not.toHaveBeenCalled();
   });
 
@@ -116,7 +124,7 @@ describe("LlmQueryService", () => {
 
     await expect(
       LlmQueryService.answerQuestion("user-1", "дай последние 10 турниров"),
-    ).resolves.toBe("Вот последние 10 турниров");
+    ).resolves.toEqual({ text: "Вот последние 10 турниров", files: [] });
 
     expect(mockExecutePokerQueryTool).toHaveBeenCalledWith(
       "user-1",
@@ -171,7 +179,7 @@ describe("LlmQueryService", () => {
         "user-1",
         "проанализируй ROI всех сателлитов",
       ),
-    ).resolves.toBe("ROI сателлитов 12%");
+    ).resolves.toEqual({ text: "ROI сателлитов 12%", files: [] });
   });
 
   it("sends previous dialogue turns with the new question", async () => {
@@ -187,7 +195,7 @@ describe("LlmQueryService", () => {
 
     await expect(
       LlmQueryService.answerQuestion("user-1", "а какой у них ROI?"),
-    ).resolves.toBe("ROI этих турниров 8%");
+    ).resolves.toEqual({ text: "ROI этих турниров 8%", files: [] });
 
     expect(mockCreateOpenAIResponse).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -240,6 +248,61 @@ describe("LlmQueryService", () => {
           },
         ],
       }),
+    );
+  });
+
+  it("returns a generated file after export_report", async () => {
+    const file = {
+      filename: "tournaments.xlsx",
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer: Buffer.from("xlsx"),
+    };
+    mockCreateOpenAIResponse
+      .mockResolvedValueOnce({
+        id: "resp_1",
+        output: [
+          {
+            type: "function_call",
+            call_id: "call_export",
+            name: "export_report",
+            arguments: JSON.stringify({
+              format: "xlsx",
+              report: "tournaments",
+            }),
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        id: "resp_2",
+        output_text: "Прикладываю таблицу турниров",
+        output: [],
+      });
+    mockExecuteLlmExport.mockResolvedValue({
+      summary: {
+        exported: true,
+        filename: "tournaments.xlsx",
+        format: "xlsx",
+        report: "tournaments",
+        rows: 10,
+      },
+      file,
+    });
+
+    await expect(
+      LlmQueryService.answerQuestion("user-1", "выгрузи турниры в excel"),
+    ).resolves.toEqual({
+      text: "Прикладываю таблицу турниров",
+      files: [file],
+    });
+    expect(mockExecuteLlmExport).toHaveBeenCalledWith("user-1", {
+      format: "xlsx",
+      report: "tournaments",
+    });
+    expect(mockAppendLlmHistory).toHaveBeenCalledWith(
+      "user-1",
+      "выгрузи турниры в excel",
+      "Прикладываю таблицу турниров\nФайлы: tournaments.xlsx",
     );
   });
 

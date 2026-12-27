@@ -4,6 +4,7 @@
  * - LLM не настроен
  * - профиль не найден
  * - успешный ответ
+ * - вместе с текстом бот отправляет Excel или PDF
  * - ошибка сервиса даёт безопасное сообщение без деталей
  * - префикс # распознаётся как прямой LLM-запрос
  * - обычный текст не считается прямым LLM-запросом
@@ -76,7 +77,10 @@ describe("LlmQueryHandler", () => {
 
   it("replies with the LLM answer", async () => {
     mockGetUserOrCreate.mockResolvedValue({ id: "user-1" });
-    mockAnswerQuestion.mockResolvedValue("Последние турниры: Sunday Special");
+    mockAnswerQuestion.mockResolvedValue({
+      text: "Последние турниры: Sunday Special",
+      files: [],
+    });
     const ctx = createMockBotContext();
 
     await handler.handle(
@@ -90,6 +94,31 @@ describe("LlmQueryHandler", () => {
       undefined,
     );
     expect(ctx.reply).toHaveBeenCalledWith("Последние турниры: Sunday Special");
+    expect(ctx.replyWithDocument).not.toHaveBeenCalled();
+  });
+
+  it("sends generated files after the text reply", async () => {
+    mockGetUserOrCreate.mockResolvedValue({ id: "user-1" });
+    mockAnswerQuestion.mockResolvedValue({
+      text: "Прикладываю таблицу",
+      files: [
+        {
+          filename: "tournaments.xlsx",
+          mimeType:
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          buffer: Buffer.from("xlsx"),
+        },
+      ],
+    });
+    const ctx = createMockBotContext();
+
+    await handler.handle(
+      ctx as unknown as BotContext,
+      "выгрузи турниры в excel",
+    );
+
+    expect(ctx.reply).toHaveBeenCalledWith("Прикладываю таблицу");
+    expect(ctx.replyWithDocument).toHaveBeenCalledTimes(1);
   });
 
   it("hides internal errors from the user", async () => {

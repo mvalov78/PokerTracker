@@ -1,7 +1,7 @@
 # PokerTracker Active Context
 
 ## Current Focus
-Allow free-language LLM input while editing an unsaved tournament draft and while recording a result for an already selected tournament.
+Let the Telegram LLM attach Excel and PDF files when the user asks for a spreadsheet or PDF export.
 
 ## Project Analysis
 

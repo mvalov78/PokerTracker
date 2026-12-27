@@ -2,6 +2,7 @@
  * Handles free-text Telegram questions through the LLM query service.
  */
 
+import { Input } from "telegraf";
 import { getUserOrCreate } from "@/lib/supabase";
 import { LlmQueryService } from "@/services/llmQueryService";
 import type { BotContext } from "../index";
@@ -58,7 +59,12 @@ export class LlmQueryHandler {
         text,
         options,
       );
-      await ctx.reply(truncateTelegramMessage(answer));
+      await ctx.reply(truncateTelegramMessage(answer.text));
+      for (const file of answer.files) {
+        await ctx.replyWithDocument(
+          Input.fromBuffer(file.buffer, file.filename),
+        );
+      }
     } catch (error) {
       console.error("[LlmQueryHandler] Failed to answer question:", error);
       await ctx.reply(mapLlmError(error));

@@ -1,9 +1,9 @@
 # Tasks
 
 ## Active Task
-- **Title**: Free-language LLM input for tournament edit and result modes
+- **Title**: LLM file replies with Excel and PDF
 - **Status**: Done locally, not deployed
-- **Description**: In tournament edit before save, and in result entry after a tournament is selected, accept free-language instructions via LLM while keeping strict formats. Tests: 605 passed.
+- **Description**: Let the Telegram LLM attach Excel or PDF files when the user asks for a spreadsheet or PDF export. Tests: 616 passed.
 
 ## Backlog
 - **ID**: TASK-007

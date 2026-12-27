@@ -50,6 +50,7 @@ export interface MockBotContext {
     sendMessage: jest.Mock;
   };
   reply: jest.Mock;
+  replyWithDocument: jest.Mock;
   answerCbQuery: jest.Mock;
   editMessageText: jest.Mock;
 }
@@ -103,6 +104,7 @@ export function createMockBotContext(
       sendMessage: jest.fn().mockResolvedValue({ message_id: 2 }),
     },
     reply: jest.fn().mockResolvedValue({ message_id: 2 }),
+    replyWithDocument: jest.fn().mockResolvedValue({ message_id: 3 }),
     answerCbQuery: jest.fn().mockResolvedValue(true),
     editMessageText: jest.fn().mockResolvedValue({ message_id: 1 }),
     ...overrides,
@@ -156,6 +158,7 @@ export function createCallbackQueryContext(
 
 export function resetMockContext(ctx: MockBotContext) {
   ctx.reply.mockClear();
+  ctx.replyWithDocument.mockClear();
   ctx.answerCbQuery.mockClear();
   ctx.editMessageText.mockClear();
   ctx.telegram.getFileLink.mockClear();
