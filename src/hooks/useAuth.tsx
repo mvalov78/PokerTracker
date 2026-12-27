@@ -1,17 +1,18 @@
 "use client";
 
+import type { User } from "@supabase/supabase-js";
+import { useRouter } from "next/navigation";
 import React, {
   createContext,
+  type ReactNode,
   useContext,
   useEffect,
   useMemo,
   useState,
-  type ReactNode,
 } from "react";
-import { createClientComponentClient } from "@/lib/supabase";
-import type { User } from "@supabase/supabase-js";
+import { AUTH_EMAIL_REDIRECT_URL } from "@/lib/publicApp";
 import type { Database } from "@/lib/supabase";
-import { useRouter } from "next/navigation";
+import { createClientComponentClient } from "@/lib/supabase";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
@@ -247,6 +248,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         email,
         password,
         options: {
+          emailRedirectTo: AUTH_EMAIL_REDIRECT_URL,
           data: {
             username: username || email.split("@")[0],
           },

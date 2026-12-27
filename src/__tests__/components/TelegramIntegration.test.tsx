@@ -1,8 +1,8 @@
 /**
  * Границы:
- * - несвязанный пользователь видит @TestPokerTrackerBot
+ * - несвязанный пользователь видит @MvalovPokerTrackerAgent
  * - кнопка создаёт код через /api/telegram/generate-code
- * - placeholder @YourPokerTrackerBot больше не показывается
+ * - старые имена @TestPokerTrackerBot и @YourPokerTrackerBot не показываются
  */
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -32,8 +32,14 @@ describe("TelegramIntegration Component", () => {
   it("shows the real bot username in linking instructions", async () => {
     renderWithProviders(<TelegramIntegration />);
 
-    expect(await screen.findByText(/@TestPokerTrackerBot/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/@MvalovPokerTrackerAgent/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/TestPokerTrackerBot/)).not.toBeInTheDocument();
     expect(screen.queryByText(/YourPokerTrackerBot/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "@MvalovPokerTrackerAgent" }),
+    ).toHaveAttribute("href", "https://t.me/MvalovPokerTrackerAgent");
   });
 
   it("lets a signed-in user create a linking code", async () => {

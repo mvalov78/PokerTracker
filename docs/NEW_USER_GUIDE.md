@@ -3,14 +3,14 @@
 Эта инструкция для нового игрока. У каждого свой аккаунт: турниры, результаты и статистика не смешиваются с данными других людей.
 
 Сайт: [https://poker-tracker-ashy.vercel.app/](https://poker-tracker-ashy.vercel.app/)  
-Telegram-бот: [@TestPokerTrackerBot](https://t.me/TestPokerTrackerBot)
+Telegram-бот: [@MvalovPokerTrackerAgent](https://t.me/MvalovPokerTrackerAgent)
 
 ## 1. Зарегистрируйтесь на сайте
 
 1. Откройте сайт и перейдите на страницу входа.
 2. Переключитесь на регистрацию.
 3. Укажите email, пароль и имя пользователя.
-4. Если почта попросит подтверждение, откройте письмо и подтвердите адрес.
+4. Если почта попросит подтверждение, откройте письмо. Ссылка ведёт на [https://poker-tracker-ashy.vercel.app](https://poker-tracker-ashy.vercel.app).
 5. Войдите в аккаунт.
 
 После входа вы увидите только свои турниры. Чужие записи в этом аккаунте не отображаются.
@@ -21,7 +21,7 @@ Telegram-бот: [@TestPokerTrackerBot](https://t.me/TestPokerTrackerBot)
 
 1. На сайте откройте «Настройки» и блок интеграции с Telegram.
 2. Нажмите создание кода связывания.
-3. Откройте бота [@TestPokerTrackerBot](https://t.me/TestPokerTrackerBot) и отправьте `/start`.
+3. Откройте бота [@MvalovPokerTrackerAgent](https://t.me/MvalovPokerTrackerAgent) и отправьте `/start`.
 4. Отправьте боту команду `/link КОД`, подставив код с сайта.
 5. Дождитесь сообщения, что аккаунты связаны.
 

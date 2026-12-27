@@ -1,9 +1,9 @@
 # Tasks
 
 ## Active Task
-- **Title**: Ticket photo leaves /register manual entry
-- **Status**: Implemented, tests added, PR pending
-- **Description**: If a ticket photo arrives while `/register` manual entry is active, leave manual mode and process the photo normally so the next free text is not parsed as tournament data.
+- **Title**: Production confirmation email and live bot name
+- **Status**: In progress
+- **Description**: Registration confirmation emails must open https://poker-tracker-ashy.vercel.app. User-facing bot names must match the live bot username from getMe.
 
 ## Backlog
 - **ID**: TASK-007
@@ -28,5 +28,3 @@
 - **ID**: TASK-006
 - **Title**: Implement Chart Component Factory
 - **Status**: Completed & Archived
-- **Date**: 2025-10-30
-- **Archive**: [memory-bank/archive/archive-task-006.md](memory-bank/archive/archive-task-006.md)
