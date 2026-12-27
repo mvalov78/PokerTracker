@@ -17,10 +17,9 @@
 Создан **GitHub Action** который автоматически:
 - ✅ Запускается после каждого пуша в `main`
 - ✅ Ждет завершения деплоя на Vercel (90 секунд)
-- ✅ Автоматически вызывает `POST /api/bot/init`
-- ✅ Синхронизирует webhook из переменной окружения `BOT_WEBHOOK_URL`
-- ✅ Проверяет статус и выводит отчет
-- ✅ Падает с ошибкой если синхронизация не удалась
+- ✅ Делает только чтение статуса webhook через `GET /api/bot/init`
+- ✅ Падает с ошибкой, если URL webhook в Telegram не совпадает с продакшеном
+- ✅ Не вызывает `POST /api/bot/init`: этот маршрут остаётся за admin-сессией
 
 ## Как это работает
 
@@ -29,9 +28,9 @@ graph LR
     A[git push main] --> B[Vercel Deploy]
     B --> C[GitHub Action]
     C --> D[Ждет 90 сек]
-    D --> E[POST /api/bot/init]
-    E --> F[Webhook синхронизирован]
-    F --> G[Проверка статуса]
+    D --> E[GET /api/bot/init]
+    E --> F[Проверка URL webhook]
+    F --> G[Успех или ошибка]
 ```
 
 ### Файл workflow
@@ -48,14 +47,15 @@ on:
 ### Что делает
 
 1. **Ждет завершения деплоя** (90 секунд)
-2. **Синхронизирует webhook:**
+2. **Проверяет webhook только чтением:**
    ```bash
-   curl -X POST https://poker-tracker-ashy.vercel.app/api/bot/init
+   curl https://poker-tracker-ashy.vercel.app/api/bot/init
    ```
-3. **Проверяет результат:**
-   - ✅ Webhook URL совпадает с `BOT_WEBHOOK_URL`
-   - ✅ `pending_update_count` = 0
-   - ✅ Нет ошибок
+   Этот GET вызывает Telegram `getWebhookInfo` на сервере.
+3. **Падает, если URL неверный:**
+   - ✅ `success` равен `true`
+   - ✅ Telegram URL равен `https://poker-tracker-ashy.vercel.app/api/telegram/webhook`
+   - `POST /api/bot/init` Action не вызывает: маршрут требует admin-сессию
 
 ## Использование
 
@@ -70,8 +70,8 @@ git push origin main
 
 # 1. Vercel автоматически деплоит (2-3 минуты)
 # 2. GitHub Action ждет 90 секунд
-# 3. GitHub Action синхронизирует webhook
-# 4. Готово! ✅
+# 3. GitHub Action проверяет URL webhook
+# 4. Готово, если URL совпадает с продакшеном ✅
 ```
 
 ### Ручной режим
@@ -79,7 +79,7 @@ git push origin main
 Можно запустить вручную в GitHub:
 
 1. Откройте GitHub → Actions
-2. Выберите "Auto-sync Bot Webhook After Deploy"
+2. Выберите "Verify Bot Webhook After Deploy"
 3. Нажмите "Run workflow"
 4. Выберите ветку `main`
 5. Нажмите "Run workflow"
@@ -89,47 +89,39 @@ git push origin main
 После каждого пуша:
 
 1. Откройте GitHub → Actions
-2. Найдите последний запуск "Auto-sync Bot Webhook After Deploy"
+2. Найдите последний запуск "Verify Bot Webhook After Deploy"
 3. Откройте лог
 
 **Вы увидите:**
 ```
-⏳ Ждем завершения деплоя на Vercel...
-✅ Деплой должен завершиться
-🔗 Синхронизируем webhook из BOT_WEBHOOK_URL...
-✅ Webhook успешно синхронизирован!
-📋 Режим: webhook
-🔗 Webhook URL: https://poker-tracker-ashy.vercel.app/api/telegram/webhook
-🔍 Проверяем статус webhook...
-✅ Все настроено правильно!
+Waiting for the Vercel production deployment...
+Deploy wait finished
+Checking Telegram getWebhookInfo through the production read-only status endpoint...
+Webhook URL matches production
+Pending updates: 0
 ```
 
 ## Когда это полезно
 
 ### 1. Регулярные деплои
-Каждый раз после пуша webhook автоматически синхронизируется.
+После пуша Action проверяет, что Telegram webhook указывает на продакшен.
 
 ### 2. Изменение переменных окружения
-После изменения `BOT_WEBHOOK_URL` в Vercel:
-1. Сделайте любой коммит
-2. Пушните в `main`
-3. Webhook автоматически обновится
+После изменения `BOT_WEBHOOK_URL` в Vercel webhook сам не обновится. Синхронизируйте его из `/admin/bot`, затем Action проверит новый URL.
 
 ### 3. Восстановление после ошибок
-Если webhook сбился:
-1. Пушните любой коммит
-2. GitHub Action восстановит правильный webhook
+Если webhook сбился, Action упадёт. Восстановите URL из `/admin/bot`.
 
 ### 4. Переключение деплоев
 Если переключаетесь между `poker-tracker-ashy` и `poker-tracker-eight`:
 1. Обновите `BOT_WEBHOOK_URL` в Vercel
-2. Пушните коммит
-3. Webhook автоматически обновится
+2. Синхронизируйте webhook из `/admin/bot`
+3. Action проверит, что Telegram указывает на ожидаемый продакшен URL
 
 ## Преимущества
 
-✅ **Автоматизация** - Не нужно помнить о синхронизации  
-✅ **Надежность** - Всегда правильный webhook после деплоя  
+✅ **Проверка** - После деплоя видно, совпадает ли webhook с продакшеном  
+✅ **Безопасность** - `POST /api/bot/init` остаётся за admin-сессией  
 ✅ **Прозрачность** - Логи в GitHub Actions  
 ✅ **Контроль** - Можно запустить вручную  
 ✅ **CI/CD** - Часть пайплайна деплоя  
@@ -164,22 +156,23 @@ git push origin main
 
 **Проверьте логи:**
 ```
-❌ Ошибка синхронизации webhook
-Ошибка: Failed to set webhook: ...
+Webhook check failed: Telegram URL does not match production
 ```
 
 **Решение:**
 1. Проверьте `BOT_WEBHOOK_URL` в Vercel
-2. Убедитесь что endpoint `/api/telegram/webhook` доступен
-3. Проверьте `TELEGRAM_BOT_TOKEN`
+2. Синхронизируйте webhook из `/admin/bot`
+3. Убедитесь что endpoint `/api/telegram/webhook` доступен
+4. Проверьте `TELEGRAM_BOT_TOKEN`
 
-### Webhook не синхронизируется
+### Webhook URL не совпадает
 
 **Проверьте:**
-1. Deплой на Vercel завершен успешно
+1. Деплой на Vercel завершен успешно
 2. GitHub Action запустился (GitHub → Actions)
 3. Логи GitHub Action не показывают ошибок
 4. 90 секунд достаточно для деплоя (обычно да)
+5. Webhook синхронизирован из `/admin/bot`
 
 ### Нужно больше времени для деплоя
 
@@ -201,14 +194,13 @@ https://poker-tracker-ashy.vercel.app/admin/bot
 ```
 
 ### Через curl
-```bash
-curl -X POST https://poker-tracker-ashy.vercel.app/api/bot/init
-```
+`POST /api/bot/init` требует admin-сессию. Без неё запрос вернёт 401. Синхронизируйте webhook из `/admin/bot`.
 
 ### Через GitHub Actions
 ```
-GitHub → Actions → "Auto-sync Bot Webhook After Deploy" → Run workflow
+GitHub → Actions → "Verify Bot Webhook After Deploy" → Run workflow
 ```
+Этот запуск только проверяет текущий URL webhook.
 
 ## Мониторинг
 
@@ -235,9 +227,9 @@ curl https://api.telegram.org/bot<TOKEN>/getWebhookInfo | jq '.result.url'
 ## История
 
 ### v1.3.3 - 16 октября 2025
-- ✅ Создан GitHub Action для автоматической синхронизации
-- ✅ Webhook синхронизируется после каждого деплоя
-- ✅ Добавлена проверка статуса
+- ✅ Создан GitHub Action для проверки webhook после деплоя
+- ✅ Action читает статус webhook и падает, если URL неверный
+- ✅ `POST /api/bot/init` остаётся за admin-сессией
 - ✅ Документация AUTO_DEPLOY_SYNC.md
 
 ### v1.3.2 - 16 октября 2025
@@ -252,7 +244,7 @@ curl https://api.telegram.org/bot<TOKEN>/getWebhookInfo | jq '.result.url'
 
 1. ✅ Всегда используйте `git push main` для деплоя
 2. ✅ Проверяйте логи GitHub Actions после пуша
-3. ✅ Если webhook сбился - просто пушните коммит
+3. ✅ Если webhook сбился — синхронизируйте его из `/admin/bot`
 4. ✅ Используйте `/admin/bot` для мониторинга
 5. ✅ Не изменяйте webhook вручную через Telegram API
 

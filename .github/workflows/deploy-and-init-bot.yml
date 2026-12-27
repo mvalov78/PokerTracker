@@ -1,11 +1,12 @@
-name: Auto-sync Bot Webhook After Deploy
+name: Verify Bot Webhook After Deploy
 
-# Запускается после успешного пуша в main
+# Runs after a successful push to main. Read-only: does not call
+# POST /api/bot/init, which stays behind the admin session.
 on:
   push:
     branches:
       - main
-  workflow_dispatch: # Можно запустить вручную
+  workflow_dispatch:
 
 jobs:
   wait-for-deploy:
@@ -13,57 +14,40 @@ jobs:
     steps:
       - name: Wait for Vercel deployment
         run: |
-          echo "⏳ Ждем завершения деплоя на Vercel..."
-          echo "Vercel автоматически деплоит при пуше в main"
+          echo "Waiting for the Vercel production deployment..."
           sleep 90
-          echo "✅ Деплой должен завершиться"
-      
-      - name: Initialize Bot with webhook from environment
+          echo "Deploy wait finished"
+
+      - name: Check Telegram webhook
+        env:
+          EXPECTED_WEBHOOK_URL: https://poker-tracker-ashy.vercel.app/api/telegram/webhook
         run: |
-          echo "🔗 Синхронизируем webhook из BOT_WEBHOOK_URL..."
-          
-          RESPONSE=$(curl -s -X POST https://poker-tracker-ashy.vercel.app/api/bot/init)
-          
-          echo "📊 Ответ от сервера:"
-          echo "$RESPONSE" | jq '.'
-          
+          echo "Checking Telegram getWebhookInfo through the production read-only status endpoint..."
+
+          RESPONSE=$(curl -sS https://poker-tracker-ashy.vercel.app/api/bot/init)
+          echo "$RESPONSE" | jq '{
+            success,
+            webhook_url: .telegram.webhookInfo.url,
+            pending_update_count: .telegram.webhookInfo.pending_update_count,
+            last_error_date: .telegram.webhookInfo.last_error_date,
+            last_error_message: .telegram.webhookInfo.last_error_message
+          }'
+
           SUCCESS=$(echo "$RESPONSE" | jq -r '.success')
-          
-          if [ "$SUCCESS" = "true" ]; then
-            echo "✅ Webhook успешно синхронизирован!"
-            
-            MODE=$(echo "$RESPONSE" | jq -r '.mode')
-            WEBHOOK_URL=$(echo "$RESPONSE" | jq -r '.webhookUrl')
-            
-            echo "📋 Режим: $MODE"
-            echo "🔗 Webhook URL: $WEBHOOK_URL"
-          else
-            echo "❌ Ошибка синхронизации webhook"
-            ERROR=$(echo "$RESPONSE" | jq -r '.error')
-            echo "Ошибка: $ERROR"
+          TELEGRAM_URL=$(echo "$RESPONSE" | jq -r '.telegram.webhookInfo.url // empty')
+          PENDING=$(echo "$RESPONSE" | jq -r '.telegram.webhookInfo.pending_update_count // empty')
+
+          if [ "$SUCCESS" != "true" ]; then
+            echo "Webhook check failed: production status endpoint did not return success"
             exit 1
           fi
-      
-      - name: Verify webhook status
-        run: |
-          echo "🔍 Проверяем статус webhook..."
-          
-          RESPONSE=$(curl -s https://poker-tracker-ashy.vercel.app/api/bot/init)
-          
-          RECOMMENDATION=$(echo "$RESPONSE" | jq -r '.recommendation')
-          TELEGRAM_URL=$(echo "$RESPONSE" | jq -r '.telegram.webhookInfo.url')
-          ENV_URL=$(echo "$RESPONSE" | jq -r '.environment.BOT_WEBHOOK_URL')
-          PENDING=$(echo "$RESPONSE" | jq -r '.telegram.webhookInfo.pending_update_count')
-          
-          echo "📊 Статус проверки:"
-          echo "  - Webhook в Telegram: $TELEGRAM_URL"
-          echo "  - Webhook в .env: $ENV_URL"
-          echo "  - Ожидающих обновлений: $PENDING"
-          echo "  - Рекомендация: $RECOMMENDATION"
-          
-          if [ "$RECOMMENDATION" = "✅ Конфигурация корректна" ]; then
-            echo "✅ Все настроено правильно!"
-          else
-            echo "⚠️ Внимание: $RECOMMENDATION"
+
+          if [ "$TELEGRAM_URL" != "$EXPECTED_WEBHOOK_URL" ]; then
+            echo "Webhook check failed: Telegram URL does not match production"
+            echo "Expected: $EXPECTED_WEBHOOK_URL"
+            echo "Actual: ${TELEGRAM_URL:-<empty>}"
+            exit 1
           fi
 
+          echo "Webhook URL matches production"
+          echo "Pending updates: ${PENDING:-unknown}"

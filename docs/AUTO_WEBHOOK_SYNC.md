@@ -183,8 +183,9 @@ jobs:
       - name: Wait for deploy
         run: sleep 60
       
-      - name: Initialize Bot
-        run: curl -X POST https://your-app.vercel.app/api/bot/init
+      - name: Check Bot Webhook
+        run: curl https://your-app.vercel.app/api/bot/init
+        # POST /api/bot/init требует admin-сессию и из Action не вызывается
 ```
 
 ### Вариант 2: Custom Build Command
