@@ -63,18 +63,11 @@ curl https://your-app.vercel.app/api/bot/init
 ```json
 {
   "success": true,
-  "environment": {
-    "BOT_MODE": "webhook",
-    "BOT_WEBHOOK_URL": "https://your-app.vercel.app/api/telegram/webhook",
-    "TELEGRAM_BOT_TOKEN": "✅ установлен"
-  },
   "telegram": {
     "webhookInfo": {
-      "url": "https://your-app.vercel.app/api/telegram/webhook",
-      "pending_update_count": 0
+      "url": "https://your-app.vercel.app/api/telegram/webhook"
     }
-  },
-  "recommendation": "✅ Конфигурация корректна"
+  }
 }
 ```
 
