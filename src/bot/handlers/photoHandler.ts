@@ -11,6 +11,17 @@ import { escapeMarkdown } from "../utils";
 
 export class PhotoHandler {
   /**
+   * Фото билета завершает ручной ввод после /register,
+   * чтобы следующий свободный текст не читался как данные турнира.
+   */
+  private leaveManualRegisterMode(ctx: BotContext) {
+    if (ctx.session?.currentAction === "register_tournament") {
+      ctx.session.currentAction = undefined;
+      ctx.session.tournamentData = undefined;
+    }
+  }
+
+  /**
    * Обработка документа как фотографии билета турнира
    */
   async handleDocumentAsPhoto(ctx: BotContext) {
@@ -33,6 +44,7 @@ export class PhotoHandler {
         return;
       }
 
+      this.leaveManualRegisterMode(ctx);
       await ctx.reply("📸 Обрабатываю изображение билета...");
 
       // Получаем ссылку на файл
@@ -172,6 +184,8 @@ export class PhotoHandler {
         await ctx.reply("❌ Не удалось получить фотографию.");
         return;
       }
+
+      this.leaveManualRegisterMode(ctx);
 
       // Берем фото с наилучшим качеством (последнее в массиве)
       const bestPhoto = photos[photos.length - 1];

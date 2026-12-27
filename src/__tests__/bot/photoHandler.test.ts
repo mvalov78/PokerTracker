@@ -96,6 +96,59 @@ describe("PhotoHandler", () => {
       );
     });
 
+    it("leaves /register manual mode and still processes the ticket photo", async () => {
+      const ctx = createMockBotContext({
+        message: createPhotoMessage(),
+      });
+      ctx.session.currentAction = "register_tournament";
+      ctx.session.tournamentData = {};
+
+      mockProcessTicketImage.mockResolvedValue(createMockOCRResult());
+      mockGetCurrentVenue.mockResolvedValue("Royal Casino");
+
+      await handler.handlePhoto(ctx as any);
+
+      expect(ctx.session.currentAction).toBeUndefined();
+      expect(ctx.session.tournamentData).toBeUndefined();
+      expect(ctx.reply).toHaveBeenCalledWith(
+        expect.stringContaining("Данные распознаны"),
+        expect.any(Object),
+      );
+    });
+
+    it("leaves /register manual mode even if ticket OCR fails", async () => {
+      const ctx = createMockBotContext({
+        message: createPhotoMessage(),
+      });
+      ctx.session.currentAction = "register_tournament";
+      ctx.session.tournamentData = {};
+
+      mockProcessTicketImage.mockResolvedValue({
+        success: false,
+        error: "OCR failed",
+        confidence: 0,
+      });
+
+      await handler.handlePhoto(ctx as any);
+
+      expect(ctx.session.currentAction).toBeUndefined();
+      expect(ctx.session.tournamentData).toBeUndefined();
+      expect(ctx.reply).toHaveBeenCalledWith(
+        expect.stringContaining("Не удалось распознать данные"),
+      );
+    });
+
+    it("does not leave /register manual mode when the photo payload is missing", async () => {
+      const ctx = createMockBotContext({
+        message: { ...createPhotoMessage(), photo: undefined },
+      });
+      ctx.session.currentAction = "register_tournament";
+
+      await handler.handlePhoto(ctx as any);
+
+      expect(ctx.session.currentAction).toBe("register_tournament");
+    });
+
     it("should handle OCR failure", async () => {
       const ctx = createMockBotContext({
         message: createPhotoMessage(),
@@ -224,6 +277,33 @@ describe("PhotoHandler", () => {
       expect(ctx.reply).toHaveBeenCalledWith(
         expect.stringContaining("Файл не является изображением"),
       );
+    });
+
+    it("leaves /register manual mode when a ticket image is sent as a document", async () => {
+      const ctx = createMockBotContext({
+        message: createDocumentMessage("image/jpeg"),
+      });
+      ctx.session.currentAction = "register_tournament";
+      ctx.session.tournamentData = {};
+
+      mockProcessTicketImage.mockResolvedValue(createMockOCRResult());
+
+      await handler.handleDocumentAsPhoto(ctx as any);
+
+      expect(ctx.session.currentAction).toBeUndefined();
+      expect(ctx.session.tournamentData).toBeUndefined();
+      expect(ctx.session.ocrData).toBeDefined();
+    });
+
+    it("keeps /register manual mode when the document is not an image", async () => {
+      const ctx = createMockBotContext({
+        message: createDocumentMessage("application/pdf"),
+      });
+      ctx.session.currentAction = "register_tournament";
+
+      await handler.handleDocumentAsPhoto(ctx as any);
+
+      expect(ctx.session.currentAction).toBe("register_tournament");
     });
 
     it("should handle missing document", async () => {
