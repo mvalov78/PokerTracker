@@ -7,6 +7,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { Telegraf } from "telegraf";
 import type { BotContext } from "../../../../bot";
 import { BotCommands } from "../../../../bot/commands";
+import { LlmMediaHandler } from "../../../../bot/handlers/llmMediaHandler";
 import {
   extractDirectLlmQuestion,
   LlmQueryHandler,
@@ -14,11 +15,14 @@ import {
 import { PhotoHandler } from "../../../../bot/handlers/photoHandler";
 import { createSessionMiddleware } from "../../../../bot/middleware/sessionMiddleware";
 
+export const maxDuration = 60;
+
 // Создаем экземпляр бота для webhook режима (глобальный для serverless)
 let webhookBot: Telegraf | null = null;
 let commands: BotCommands | null = null;
 let photoHandler: PhotoHandler | null = null;
 let llmQueryHandler: LlmQueryHandler | null = null;
+let llmMediaHandler: LlmMediaHandler | null = null;
 
 /**
  * Инициализация бота для webhook режима
@@ -40,6 +44,7 @@ function initializeWebhookBot() {
   commands = new BotCommands();
   photoHandler = new PhotoHandler();
   llmQueryHandler = new LlmQueryHandler();
+  llmMediaHandler = new LlmMediaHandler(llmQueryHandler);
 
   webhookBot.use(createSessionMiddleware("[Telegram Webhook]"));
 
@@ -113,6 +118,13 @@ function initializeWebhookBot() {
     console.warn("[Telegram Webhook] Получена фотография");
     await photoHandler!.handlePhoto(ctx);
   });
+
+  for (const mediaType of ["voice", "audio", "video", "video_note"] as const) {
+    webhookBot.on(mediaType, async (ctx) => {
+      console.warn(`[Telegram Webhook] Получено медиа: ${mediaType}`);
+      await llmMediaHandler!.handle(ctx as unknown as BotContext);
+    });
+  }
 
   // Обработка документов
   webhookBot.on("document", async (ctx) => {

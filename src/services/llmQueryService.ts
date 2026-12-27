@@ -20,7 +20,7 @@ import {
 } from "@/services/pokerQueryTools";
 
 const MAX_TOOL_ROUNDS = 6;
-const MAX_QUESTION_LENGTH = 500;
+const MAX_QUESTION_LENGTH = 2000;
 
 export const SYSTEM_INSTRUCTIONS = `
 You are the PokerTracker assistant in Telegram.
@@ -49,6 +49,7 @@ export class LlmQueryService {
   static async answerQuestion(
     userId: string,
     question: string,
+    options?: { imageDataUrl?: string },
   ): Promise<string> {
     const config = getOpenAIConfig();
     if (!config) {
@@ -64,9 +65,19 @@ export class LlmQueryService {
     }
 
     const history = await loadLlmHistory(userId);
+    const currentContent = options?.imageDataUrl
+      ? [
+          { type: "input_text", text: trimmed },
+          {
+            type: "input_image",
+            image_url: options.imageDataUrl,
+            detail: "auto",
+          },
+        ]
+      : trimmed;
     const input: unknown[] = [
       ...history.map((turn) => ({ role: turn.role, content: turn.content })),
-      { role: "user", content: trimmed },
+      { role: "user", content: currentContent },
     ];
     const tools = POKER_QUERY_TOOL_DEFINITIONS as OpenAIFunctionTool[];
 

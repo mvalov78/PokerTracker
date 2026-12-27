@@ -87,6 +87,7 @@ describe("LlmQueryHandler", () => {
     expect(mockAnswerQuestion).toHaveBeenCalledWith(
       "user-1",
       "дай последние 10 турниров",
+      undefined,
     );
     expect(ctx.reply).toHaveBeenCalledWith("Последние турниры: Sunday Special");
   });

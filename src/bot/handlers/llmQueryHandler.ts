@@ -17,7 +17,11 @@ export function extractDirectLlmQuestion(text: string): string | null {
 }
 
 export class LlmQueryHandler {
-  async handle(ctx: BotContext, text: string): Promise<void> {
+  async handle(
+    ctx: BotContext,
+    text: string,
+    options?: { imageDataUrl?: string },
+  ): Promise<void> {
     const telegramId = ctx.from?.id;
     if (!telegramId) {
       await ctx.reply("Не удалось определить пользователя.");
@@ -49,7 +53,11 @@ export class LlmQueryHandler {
         return;
       }
 
-      const answer = await LlmQueryService.answerQuestion(profile.id, text);
+      const answer = await LlmQueryService.answerQuestion(
+        profile.id,
+        text,
+        options,
+      );
       await ctx.reply(truncateTelegramMessage(answer));
     } catch (error) {
       console.error("[LlmQueryHandler] Failed to answer question:", error);
@@ -68,7 +76,7 @@ function truncateTelegramMessage(text: string): string {
 function mapLlmError(error: unknown): string {
   const message = error instanceof Error ? error.message : "";
   if (message === "QUESTION_TOO_LONG") {
-    return "Слишком длинный запрос. Сформулируйте короче, до 500 символов.";
+    return "Слишком длинный запрос. Сформулируйте короче, до 2000 символов.";
   }
   if (message === "EMPTY_QUESTION") {
     return "Напишите вопрос, например: дай последние 10 турниров.";

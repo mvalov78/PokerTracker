@@ -11,6 +11,7 @@
  * - успешный ответ сохраняется в историю
  * - системный промпт фиксирует офлайн-турниры с Ante на BB
  * - ошибка модели не записывает ход в историю
+ * - превью видео передаётся модели вместе с вопросом
  */
 
 import { createOpenAIResponse } from "@/lib/openaiResponses";
@@ -74,7 +75,7 @@ describe("LlmQueryService", () => {
 
   it("throws on too long question", async () => {
     await expect(
-      LlmQueryService.answerQuestion("user-1", "a".repeat(501)),
+      LlmQueryService.answerQuestion("user-1", "a".repeat(2001)),
     ).rejects.toThrow("QUESTION_TOO_LONG");
   });
 
@@ -209,6 +210,36 @@ describe("LlmQueryService", () => {
     expect(SYSTEM_INSTRUCTIONS).toContain("Ante on BB");
     expect(SYSTEM_INSTRUCTIONS).toContain(
       "Do not keep restating that the conversation is about offline tournaments",
+    );
+  });
+
+  it("sends a video thumbnail together with the question", async () => {
+    mockCreateOpenAIResponse.mockResolvedValue({
+      id: "resp_1",
+      output_text: "На видео стол",
+      output: [],
+    });
+
+    await LlmQueryService.answerQuestion("user-1", "что на видео?", {
+      imageDataUrl: "data:image/jpeg;base64,abc",
+    });
+
+    expect(mockCreateOpenAIResponse).toHaveBeenCalledWith(
+      expect.objectContaining({
+        input: [
+          {
+            role: "user",
+            content: [
+              { type: "input_text", text: "что на видео?" },
+              {
+                type: "input_image",
+                image_url: "data:image/jpeg;base64,abc",
+                detail: "auto",
+              },
+            ],
+          },
+        ],
+      }),
     );
   });
 

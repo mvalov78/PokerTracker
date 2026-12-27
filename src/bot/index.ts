@@ -17,6 +17,7 @@ import { BotSessionService } from "@/services/botSessionService";
 import { BotSettingsService } from "@/services/botSettingsService";
 import { BotCommands } from "./commands";
 import { getBotConfig } from "./config";
+import { LlmMediaHandler } from "./handlers/llmMediaHandler";
 import {
   extractDirectLlmQuestion,
   LlmQueryHandler,
@@ -42,6 +43,7 @@ class PokerTrackerBot {
   private commands: BotCommands;
   private photoHandler: PhotoHandler;
   private llmQueryHandler: LlmQueryHandler;
+  private llmMediaHandler: LlmMediaHandler;
   private notificationService: NotificationService;
   private isRunning: boolean = false;
   private pollingInterval?: NodeJS.Timeout;
@@ -53,6 +55,7 @@ class PokerTrackerBot {
     this.commands = new BotCommands();
     this.photoHandler = new PhotoHandler();
     this.llmQueryHandler = new LlmQueryHandler();
+    this.llmMediaHandler = new LlmMediaHandler(this.llmQueryHandler);
     this.notificationService = new NotificationService();
 
     // Создаем бота если есть токен
@@ -204,6 +207,18 @@ class PokerTrackerBot {
       }
     });
 
+    for (const mediaType of [
+      "voice",
+      "audio",
+      "video",
+      "video_note",
+    ] as const) {
+      this.bot.on(message(mediaType), async (ctx) => {
+        console.warn(`🎤 Получено медиа от пользователя: ${mediaType}`);
+        await this.llmMediaHandler.handle(ctx);
+      });
+    }
+
     // Обработка текстовых сообщений
     this.bot.on(message("text"), this.handleTextMessage.bind(this));
 
@@ -283,6 +298,15 @@ class PokerTrackerBot {
           handlerType = "photo";
           console.warn(`[Bot Update ${updateId}] 📸 Handling photo upload`);
           await this.photoHandler.handlePhoto(ctx);
+        } else if (
+          ctx.message?.voice ||
+          ctx.message?.audio ||
+          ctx.message?.video ||
+          ctx.message?.video_note
+        ) {
+          handlerType = "media";
+          console.warn(`[Bot Update ${updateId}] 🎤 Handling media message`);
+          await this.llmMediaHandler.handle(ctx);
         }
         // Обработка текстовых сообщений
         else if (ctx.message?.text) {
