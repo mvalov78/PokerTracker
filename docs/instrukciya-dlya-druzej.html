@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>PokerTracker — инструкция для тестирования</title>
+<style>
+  @page { size: A4; margin: 16mm 17mm 16mm 17mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Inter", "Noto Sans", sans-serif; color: #1f2933; font-size: 10.6pt; line-height: 1.5; margin: 0; }
+  header { border-bottom: 3px solid #0f766e; padding-bottom: 10px; margin-bottom: 14px; }
+  .kicker { color: #0f766e; font-weight: 600; font-size: 9pt; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font-size: 21pt; line-height: 1.2; margin: 4px 0 6px; color: #102a43; }
+  header p { margin: 0; color: #486581; }
+  h2 { font-size: 13.5pt; color: #102a43; margin: 18px 0 8px; display: flex; align-items: center; gap: 9px; break-after: avoid; }
+  h2 .n { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #0f766e; color: #fff; font-size: 11pt; flex: none; }
+  h3 { font-size: 11pt; margin: 10px 0 5px; color: #0f766e; break-after: avoid; }
+  p { margin: 0 0 7px; }
+  ol, ul { margin: 0 0 8px; padding-left: 20px; }
+  li { margin-bottom: 4px; }
+  a { color: #0f766e; text-decoration: none; font-weight: 600; }
+  b.ui { font-weight: 600; color: #102a43; }
+  code { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 9.4pt; background: #eef2f6; border: 1px solid #d9e2ec; border-radius: 4px; padding: 0 4px; white-space: nowrap; color: #102a43; }
+  .links { display: flex; gap: 10px; margin-bottom: 10px; }
+  .link { flex: 1; border: 1px solid #d9e2ec; border-radius: 8px; padding: 8px 11px; }
+  .link span { display: block; font-size: 8.5pt; color: #627d98; text-transform: uppercase; letter-spacing: .05em; }
+  .note { background: #ecfdf5; border-left: 4px solid #0f766e; border-radius: 6px; padding: 9px 12px; margin: 8px 0; break-inside: avoid; }
+  .note.warn { background: #fffbeb; border-left-color: #d97706; }
+  .note p:last-child, .note ul:last-child { margin-bottom: 0; }
+  section { break-inside: avoid; }
+  section.flow { break-inside: auto; }
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 8px; font-size: 10pt; }
+  td { padding: 5px 8px; border-bottom: 1px solid #e4e7eb; vertical-align: top; }
+  td:first-child { width: 38%; }
+  .cmds td { padding: 4px 6px; white-space: nowrap; }
+  .cmds td:first-child { width: auto; }
+  .cmd { background: #f5f7fa; border: 1px solid #d9e2ec; border-radius: 6px; padding: 7px 11px; margin: 6px 0; font-family: "JetBrains Mono", monospace; font-size: 10pt; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Инструкция для друзей-тестировщиков</div>
+  <h1>Как начать пользоваться PokerTracker</h1>
+  <p>PokerTracker помогает вести учёт покерных турниров, результатов и статистики. Добавлять турниры можно на сайте или через Telegram-бота.</p>
+</header>
+
+<div class="links">
+  <div class="link"><span>Сайт</span><a href="https://poker-tracker-ashy.vercel.app/">poker-tracker-ashy.vercel.app</a></div>
+  <div class="link"><span>Telegram-бот</span><a href="https://t.me/MvalovPokerTrackerAgent">@MvalovPokerTrackerAgent</a></div>
+</div>
+
+<div class="note">
+  <p><b>У каждого свой аккаунт.</b> Зарегистрируйтесь на свой email и свяжите с ним свой Telegram. Ваши турниры, результаты и статистика хранятся отдельно от данных других участников.</p>
+</div>
+
+<section>
+<h2><span class="n">1</span>Зарегистрируйтесь на сайте</h2>
+<ol>
+  <li>Откройте <a href="https://poker-tracker-ashy.vercel.app/">https://poker-tracker-ashy.vercel.app/</a>.</li>
+  <li>Перейдите на страницу входа: <a href="https://poker-tracker-ashy.vercel.app/auth">https://poker-tracker-ashy.vercel.app/auth</a>. Туда же можно попасть, открыв в меню <b class="ui">«Турниры»</b> и нажав <b class="ui">«Войти в систему»</b>.</li>
+  <li>Выберите вкладку <b class="ui">«Регистрация»</b>.</li>
+  <li>Заполните поля <b class="ui">Email</b>, <b class="ui">Никнейм</b> и <b class="ui">Пароль</b>. Пароль должен быть не короче 6 символов.</li>
+  <li>Нажмите <b class="ui">«Зарегистрироваться»</b>.</li>
+  <li>Если придёт письмо с подтверждением, откройте его. Ссылка ведёт на сайт <a href="https://poker-tracker-ashy.vercel.app/">https://poker-tracker-ashy.vercel.app</a>.</li>
+</ol>
+</section>
+
+<section>
+<h2><span class="n">2</span>Войдите в аккаунт</h2>
+<ol>
+  <li>Снова откройте <a href="https://poker-tracker-ashy.vercel.app/auth">страницу входа</a> и выберите вкладку <b class="ui">«Вход»</b>.</li>
+  <li>Введите email и пароль, которые указали при регистрации, и нажмите <b class="ui">«Войти»</b>.</li>
+  <li>Проверьте, что в правом верхнем углу сайта отображается ваше имя. На телефоне имя видно в меню <b class="ui">☰</b>.</li>
+</ol>
+<p>Используйте только свои данные для входа. В новом аккаунте список турниров сначала пустой — это нормально.</p>
+</section>
+
+<section>
+<h2><span class="n">3</span>Создайте код связывания с Telegram</h2>
+<p>Код нужен, чтобы бот сохранял турниры именно в ваш аккаунт на сайте.</p>
+<ol>
+  <li>На сайте откройте в меню раздел <b class="ui">«Настройки»</b>. Первым на странице идёт блок <b class="ui">«Telegram Интеграция»</b>.</li>
+  <li>В этом блоке нажмите <b class="ui">«Создать код связывания»</b>.</li>
+  <li>В поле <b class="ui">«Код для связывания»</b> появится ваш код. Скопируйте его кнопкой <b class="ui">«Копировать»</b>. Под кодом блок сразу показывает готовую команду <code>/link</code> с этим кодом.</li>
+</ol>
+<div class="note warn"><p>Код действует <b>10 минут</b>. Если время вышло, создайте новый код на сайте. Никому не передавайте свой код и пароль.</p></div>
+</section>
+
+<section>
+<h2><span class="n">4</span>Свяжите Telegram-бота с аккаунтом</h2>
+<ol>
+  <li>Откройте в Telegram бота <a href="https://t.me/MvalovPokerTrackerAgent">@MvalovPokerTrackerAgent</a>. Ссылка на него есть и в блоке «Telegram Интеграция».</li>
+  <li>Нажмите кнопку запуска или отправьте команду <code>/start</code>.</li>
+  <li>Отправьте команду <code>/link</code> и через пробел ваш код с сайта:</li>
+</ol>
+<div class="cmd">/link КОД</div>
+<p>Вместо слова КОД подставьте код, который вы скопировали на сайте.</p>
+<p>Дождитесь ответа бота <b class="ui">«Аккаунты успешно связаны!»</b> и проверьте, что в нём указан ваш никнейм. Если затем обновить страницу «Настройки», в блоке появится статус <b class="ui">«Telegram аккаунт подключен»</b>.</p>
+<p>Если вы уже добавляли турниры через бота до связывания, после <code>/link</code> они перейдут в ваш аккаунт на сайте.</p>
+</section>
+
+<section class="flow">
+<h2><span class="n">5</span>Добавляйте турниры</h2>
+<p>Выберите удобный способ. Турниры с сайта и из бота попадают в один и тот же аккаунт.</p>
+
+<div style="break-inside: avoid">
+<h3>На сайте</h3>
+<ol>
+  <li>Откройте в меню раздел <b class="ui">«Турниры»</b> и нажмите <b class="ui">«Добавить турнир»</b>.</li>
+  <li>Заполните <b class="ui">Название турнира</b>, <b class="ui">Дата и время</b>, <b class="ui">Серия</b>, <b class="ui">Бай-ин</b> и выберите <b class="ui">Тип турнира</b>. Остальные поля можно оставить пустыми.</li>
+  <li>Нажмите <b class="ui">«Создать турнир»</b>.</li>
+  <li>После игры нажмите у турнира <b class="ui">«Добавить результат»</b>, укажите <b class="ui">Место</b> и <b class="ui">Выигрыш</b> и нажмите <b class="ui">«Сохранить»</b>.</li>
+  <li>Итоги смотрите в разделах <b class="ui">«Результаты»</b> и <b class="ui">«Аналитика»</b>.</li>
+</ol>
+</div>
+
+<div style="break-inside: avoid">
+<h3>В Telegram-боте по фото билета</h3>
+<ol>
+  <li>Укажите текущую серию, например <code>/setvenue PokerStars Live</code>. Бот будет подставлять её в турниры, добавленные по фото.</li>
+  <li>Отправьте боту чёткое фото билета турнира. Билет должен быть виден целиком.</li>
+  <li>Проверьте распознанные данные и нажмите <b class="ui">«Подтвердить»</b>. Если что-то распознано неверно, нажмите <b class="ui">«Редактировать»</b> и следуйте подсказкам бота.</li>
+</ol>
+</div>
+
+<div style="break-inside: avoid">
+<h3>В Telegram-боте вручную</h3>
+<ol>
+  <li>Отправьте команду <code>/register</code>.</li>
+  <li>Следующим сообщением введите данные турнира в формате:</li>
+</ol>
+<div class="cmd">Название турнира | Дата (ДД.ММ.ГГГГ) | Бай-ин | Серия</div>
+<p>Например: <code>Sunday Special | 15.12.2026 | 500 | PokerStars Live</code>. Бот сразу сохранит турнир и ответит <b class="ui">«Турнир успешно зарегистрирован!»</b>.</p>
+</div>
+
+<div style="break-inside: avoid">
+<h3>Результат в Telegram-боте</h3>
+<ol>
+  <li>После игры отправьте <code>/result</code> и выберите турнир.</li>
+  <li>Введите место и выигрыш, например <code>12 | 400</code>. Если призовых нет, укажите 0: <code>35 | 0</code>.</li>
+</ol>
+<p>Чтобы прервать ввод турнира, результата или редактирование, отправьте <code>/cancel</code>.</p>
+</div>
+
+<div style="break-inside: avoid">
+<h3>Полезные команды бота</h3>
+<table class="cmds">
+  <tr><td><code>/register</code></td><td>Добавить турнир вручную</td><td><code>/venue</code></td><td>Текущая серия</td></tr>
+  <tr><td><code>/result</code></td><td>Добавить результат</td><td><code>/setvenue Название</code></td><td>Установить серию</td></tr>
+  <tr><td><code>/tournaments</code></td><td>Список турниров</td><td><code>/cancel</code></td><td>Отменить ввод</td></tr>
+  <tr><td><code>/stats</code></td><td>Ваша статистика</td><td><code>/help</code></td><td>Справка по командам</td></tr>
+</table>
+<p>Боту можно задавать вопросы обычным языком, например: «дай последние 10 турниров» или «какой ROI за декабрь».</p>
+<p>Если задана текущая серия, <code>/stats</code> показывает статистику только по ней.</p>
+</div>
+</section>
+
+<section>
+<h2><span class="n">6</span>Тестируем вместе</h2>
+<ul>
+  <li>Каждый регистрирует свой email и входит только в свой аккаунт.</li>
+  <li>Каждый связывает свой Telegram со своим аккаунтом.</li>
+  <li>Бот отвечает каждому участнику отдельно и показывает только его турниры.</li>
+</ul>
+</section>
+
+<section>
+<h2><span class="n">7</span>Если что-то пошло не так</h2>
+<table>
+  <tr><td><b>Бот не принимает код</b></td><td>Создайте новый код на сайте и отправьте <code>/link</code> с этим кодом ещё раз. Между командой и кодом должен быть один пробел.</td></tr>
+  <tr><td><b>Бот не показывает мои турниры</b></td><td>Убедитесь, что вы связали Telegram именно со своим аккаунтом на сайте.</td></tr>
+  <tr><td><b>На сайте пусто после входа</b></td><td>Обновите страницу и проверьте, что вы вошли под своим email.</td></tr>
+  <tr><td><b>Фото билета не распознаётся</b></td><td>Сделайте более чёткий снимок при хорошем освещении или введите турнир вручную командой <code>/register</code>.</td></tr>
+  <tr><td><b>Нужно отвязать Telegram</b></td><td>В том же блоке «Telegram Интеграция» нажмите «Отвязать Telegram аккаунт». Потом можно связать аккаунт заново.</td></tr>
+</table>
+<p>Если проблема повторяется, напишите тому, кто пригласил вас на тестирование, и приложите скриншот.</p>
+</section>
+</body>
+</html>

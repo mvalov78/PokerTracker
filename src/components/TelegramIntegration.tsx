@@ -5,6 +5,7 @@ import Button from "@/components/ui/Button";
 import Card, { CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
+import { TELEGRAM_BOT_URL, TELEGRAM_BOT_USERNAME } from "@/lib/publicApp";
 
 interface TelegramSettings {
   telegramId: string | null;
@@ -193,12 +194,12 @@ export default function TelegramIntegration() {
                   <li>
                     Найдите бот{" "}
                     <a
-                      href="https://t.me/TestPokerTrackerBot"
+                      href={TELEGRAM_BOT_URL}
                       className="underline"
                       target="_blank"
                       rel="noreferrer"
                     >
-                      @TestPokerTrackerBot
+                      @{TELEGRAM_BOT_USERNAME}
                     </a>{" "}
                     в Telegram
                   </li>

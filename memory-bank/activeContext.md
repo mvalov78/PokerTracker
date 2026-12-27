@@ -1,12 +1,12 @@
 # PokerTracker Active Context
 
 ## Current Focus
-Fix the Telegram bot so a ticket photo sent during `/register` manual entry leaves that mode and is processed as a ticket.
+Fix registration confirmation emails that currently open localhost, and replace user-facing bot names with the live bot username.
 
 ## What changed
-- `PhotoHandler.handlePhoto` and `handleDocumentAsPhoto` clear `register_tournament` when a ticket image arrives.
-- The next free text is no longer treated as manual tournament data after a photo.
-- Tests cover successful OCR, failed OCR, image documents, and non-image documents.
+- `signUp` sends `emailRedirectTo` to the production `/auth/callback` URL.
+- Settings, `docs/NEW_USER_GUIDE.md`, and the friends PDF source name the live bot.
+- Tests cover the production redirect, callback routing, and guide bot names.
 
 ## Next step
-Open a pull request and wait for review. Do not merge unless asked.
+Run tests, regenerate the PDF, open a pull request, and do not merge.
