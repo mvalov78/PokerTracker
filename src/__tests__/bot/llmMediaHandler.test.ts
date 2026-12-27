@@ -146,6 +146,62 @@ describe("LlmMediaHandler", () => {
     );
   });
 
+  it("sends a transcribed result into the selected tournament session", async () => {
+    const commands = {
+      handleResultInput: jest.fn(),
+      handleTournamentEdit: jest.fn(),
+    };
+    handler = new LlmMediaHandler(llmQueryHandler as never, commands as never);
+    mockTranscribeAudio.mockResolvedValue("занял 12 место, выигрыш 400");
+    const ctx = createMockBotContext({
+      session: {
+        currentAction: "add_result",
+        tournamentData: { tournamentId: "selected-id" },
+      },
+      message: {
+        ...createMockBotContext().message!,
+        text: undefined,
+        voice: { file_id: "v1", duration: 3, file_size: 1000 },
+      } as never,
+    });
+
+    await handler.handle(ctx as unknown as BotContext);
+
+    expect(commands.handleResultInput).toHaveBeenCalledWith(
+      ctx,
+      "занял 12 место, выигрыш 400",
+    );
+    expect(llmQueryHandler.handle).not.toHaveBeenCalled();
+  });
+
+  it("sends a transcribed edit into the tournament draft session", async () => {
+    const commands = {
+      handleResultInput: jest.fn(),
+      handleTournamentEdit: jest.fn(),
+    };
+    handler = new LlmMediaHandler(llmQueryHandler as never, commands as never);
+    mockTranscribeAudio.mockResolvedValue("поставь бай-ин 300");
+    const ctx = createMockBotContext({
+      session: {
+        currentAction: "edit_tournament",
+        tournamentData: { name: "Old Name", buyin: 100 },
+      },
+      message: {
+        ...createMockBotContext().message!,
+        text: undefined,
+        voice: { file_id: "v1", duration: 3, file_size: 1000 },
+      } as never,
+    });
+
+    await handler.handle(ctx as unknown as BotContext);
+
+    expect(commands.handleTournamentEdit).toHaveBeenCalledWith(
+      ctx,
+      "поставь бай-ин 300",
+    );
+    expect(llmQueryHandler.handle).not.toHaveBeenCalled();
+  });
+
   it("sends video caption, transcript, and thumbnail to the LLM handler", async () => {
     mockDownloadTelegramFile
       .mockResolvedValueOnce(new Uint8Array([9, 9, 9]))

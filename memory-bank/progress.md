@@ -1,7 +1,8 @@
 # PokerTracker Progress Tracking
 
 ## Current Tasks
-No active tasks - ready for next implementation.
+- LLM dialogue, `#` routing, and voice/video messages are on production.
+- Free-language input for tournament edit and result modes is ready locally. Waiting for deploy.
 
 ## Completed Tasks
 

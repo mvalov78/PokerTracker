@@ -55,7 +55,10 @@ class PokerTrackerBot {
     this.commands = new BotCommands();
     this.photoHandler = new PhotoHandler();
     this.llmQueryHandler = new LlmQueryHandler();
-    this.llmMediaHandler = new LlmMediaHandler(this.llmQueryHandler);
+    this.llmMediaHandler = new LlmMediaHandler(
+      this.llmQueryHandler,
+      this.commands,
+    );
     this.notificationService = new NotificationService();
 
     // Создаем бота если есть токен

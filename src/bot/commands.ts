@@ -2,6 +2,11 @@
  * Команды Telegram бота для PokerTracker Pro
  */
 
+import {
+  interpretTournamentEdit,
+  interpretTournamentResult,
+  isStrictResultText,
+} from "@/services/llmSessionTaskService";
 import { UserSettingsService } from "@/services/userSettingsService";
 import { type Tournament } from "../types";
 import type { BotContext } from "./index";
@@ -224,7 +229,8 @@ export class BotCommands {
 • \`какой текущий банкролл\`
 • \`#ROI всех сателлитов\` — сообщение с # всегда идёт в LLM
 • голосовое или видеосообщение — бот расшифрует его и ответит как на текст
-Бот помнит предыдущие реплики диалога и только читает ваши данные.
+• при редактировании турнира или записи результата можно писать обычным языком
+Бот помнит предыдущие реплики диалога. Общие вопросы только читают данные; правки черновика и результат применяются к текущему сценарию.
 
 **💡 Советы:**
 • Фотографируйте билеты четко и полностью
@@ -513,6 +519,8 @@ ID турнира: \`${newTournament.id}\`
 \`15 - 0\` - 15 место, без призовых
 \`3 | 850\` - 3 место, $850
 
+Или напишите обычным языком, например: \`занял 12 место, выигрыш 400\`
+
 Для отмены введите /cancel
     `;
 
@@ -524,10 +532,15 @@ ID турнира: \`${newTournament.id}\`
    * Обработка ввода результата
    */
   async handleResultInput(ctx: BotContext, text: string) {
-    if (text === "/cancel") {
+    if (["/cancel", "cancel", "отмена"].includes(text.trim().toLowerCase())) {
       ctx.session!.currentAction = undefined;
       ctx.session!.tournamentData = undefined;
       await ctx.reply("❌ Добавление результата отменено.");
+      return;
+    }
+
+    if (!isStrictResultText(text)) {
+      await this.handleNaturalResultInput(ctx, text);
       return;
     }
 
@@ -980,13 +993,15 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
     const session = ctx.session!;
 
     // Проверяем команды завершения
-    if (text.toLowerCase() === "done") {
+    if (
+      ["done", "готово", "сохрани", "сохранить"].includes(text.toLowerCase())
+    ) {
       // Завершаем редактирование и создаем турнир
       await this.finalizeTournamentEdit(ctx);
       return;
     }
 
-    if (text.toLowerCase() === "cancel") {
+    if (["cancel", "отмена"].includes(text.toLowerCase())) {
       // Отменяем редактирование
       session.currentAction = undefined;
       session.tournamentData = undefined;
@@ -997,21 +1012,7 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
     // Парсим команду редактирования
     const match = text.match(/^(\w+):(.+)$/);
     if (!match) {
-      await ctx.reply(
-        `
-❌ Неверный формат команды.
-
-Используйте формат: \`поле:значение\`
-
-Например:
-• \`name:Новое название\`
-• \`buyin:500\`
-• \`venue:Новая площадка\`
-
-Или введите \`done\` для завершения, \`cancel\` для отмены.
-      `,
-        { parse_mode: "Markdown" },
-      );
+      await this.handleNaturalTournamentEdit(ctx, text);
       return;
     }
 
@@ -1076,6 +1077,148 @@ ${stats.bestPayout ? `💎 **Лучший выигрыш:** $${stats.bestPayout}
 
     // Сохраняем обновленные данные в сессию
     session.tournamentData = tournamentData;
+  }
+
+  private async handleNaturalResultInput(ctx: BotContext, text: string) {
+    const tournamentId = ctx.session!.tournamentData?.tournamentId;
+    if (!tournamentId) {
+      await ctx.reply("❌ Сначала выберите турнир для результата.");
+      ctx.session!.currentAction = undefined;
+      return;
+    }
+
+    try {
+      const task = await interpretTournamentResult(text, tournamentId);
+      if (task.cancel) {
+        await this.handleResultInput(ctx, "/cancel");
+        return;
+      }
+      if (task.payout === undefined || task.payout < 0) {
+        await ctx.reply(
+          task.message ||
+            "Не понял результат. Напишите место и выигрыш обычным языком или в формате `12 | 400`.",
+        );
+        return;
+      }
+      if (task.position != null && task.position < 1) {
+        await ctx.reply("Место должно быть положительным числом.");
+        return;
+      }
+
+      const strictText =
+        task.position != null
+          ? `${task.position} | ${task.payout}`
+          : String(task.payout);
+      await this.handleResultInput(ctx, strictText);
+    } catch (error) {
+      console.error("[BOT] Natural result input failed:", error);
+      if (error instanceof Error && error.message === "LLM_NOT_CONFIGURED") {
+        await ctx.reply(
+          "❌ Неверный формат. Введите только выигрыш (например `2500`) или `Место | Выигрыш` / `Место - Выигрыш`",
+          { parse_mode: "Markdown" },
+        );
+        return;
+      }
+      await ctx.reply(
+        "Не получилось разобрать результат. Напишите место и выигрыш обычным языком или в формате `12 | 400`.",
+      );
+    }
+  }
+
+  private async handleNaturalTournamentEdit(ctx: BotContext, text: string) {
+    const session = ctx.session!;
+    const tournamentData = session.tournamentData;
+    if (!tournamentData) {
+      await ctx.reply(
+        "❌ Данные турнира не найдены. Попробуйте загрузить фото еще раз.",
+      );
+      session.currentAction = undefined;
+      return;
+    }
+
+    try {
+      const task = await interpretTournamentEdit(text, tournamentData);
+      if (task.cancel) {
+        await this.handleTournamentEdit(ctx, "cancel");
+        return;
+      }
+
+      let dateValue: string | null = null;
+      if (task.date) {
+        dateValue = this.parseDate(task.date);
+        if (!dateValue) {
+          await ctx.reply(
+            "❌ Неверный формат даты. Используйте: ДД.ММ.ГГГГ или ДД/ММ/ГГГГ",
+          );
+          return;
+        }
+      }
+      if (task.buyin !== undefined && task.buyin <= 0) {
+        await ctx.reply(
+          "❌ Неверное значение бай-ина. Введите положительное число.",
+        );
+        return;
+      }
+
+      const updates: string[] = [];
+      if (task.name) {
+        tournamentData.name = task.name;
+        updates.push(`название: ${task.name}`);
+      }
+      if (dateValue) {
+        tournamentData.date = dateValue;
+        updates.push(
+          `дата: ${new Date(dateValue).toLocaleDateString("ru-RU")}`,
+        );
+      }
+      if (task.buyin !== undefined) {
+        tournamentData.buyin = task.buyin;
+        updates.push(`бай-ин: $${task.buyin}`);
+      }
+      if (task.venue) {
+        tournamentData.venue = task.venue;
+        updates.push(`площадка: ${task.venue}`);
+      }
+
+      session.tournamentData = tournamentData;
+
+      if (updates.length > 0) {
+        await ctx.reply(`✅ Обновил черновик: ${updates.join(", ")}`);
+      } else if (!task.finish) {
+        await ctx.reply(
+          task.message ||
+            "Напишите, что изменить, например: поставь бай-ин 300. Для сохранения напишите done.",
+        );
+        return;
+      }
+
+      if (task.finish) {
+        await this.finalizeTournamentEdit(ctx);
+      }
+    } catch (error) {
+      console.error("[BOT] Natural tournament edit failed:", error);
+      if (error instanceof Error && error.message === "LLM_NOT_CONFIGURED") {
+        await ctx.reply(
+          `
+❌ Неверный формат команды.
+
+Используйте формат: \`поле:значение\`
+
+Например:
+• \`name:Новое название\`
+• \`buyin:500\`
+• \`venue:Новая площадка\`
+
+Или введите \`done\` для завершения, \`cancel\` для отмены.
+      `,
+          { parse_mode: "Markdown" },
+        );
+        return;
+      }
+      await ctx.reply(
+        "Не получилось разобрать правку. Напишите обычным языком, что изменить, или используйте формат `поле:значение`.",
+      );
+    }
   }
 
   /**

@@ -105,8 +105,30 @@ describe("openaiResponses", () => {
 
     const body = JSON.parse(
       (global.fetch as jest.Mock).mock.calls[0][1].body as string,
-    ) as { max_output_tokens: number };
+    ) as { max_output_tokens: number; tool_choice: string };
     expect(body.max_output_tokens).toBe(1800);
+    expect(body.tool_choice).toBe("auto");
+  });
+
+  it("can require a tool call for session tasks", async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: "resp_1", output_text: "ok" }),
+    });
+
+    await createOpenAIResponse({
+      apiKey: "sk-test",
+      model: "gpt-6-luna",
+      instructions: "test",
+      input: [],
+      tools: [],
+      toolChoice: "required",
+    });
+
+    const body = JSON.parse(
+      (global.fetch as jest.Mock).mock.calls[0][1].body as string,
+    ) as { tool_choice: string };
+    expect(body.tool_choice).toBe("required");
   });
 
   it("throws API error message on failed request", async () => {

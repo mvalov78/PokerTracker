@@ -1,7 +1,9 @@
 # Tasks
 
 ## Active Task
-No active task - ready for next implementation.
+- **Title**: Free-language LLM input for tournament edit and result modes
+- **Status**: Done locally, not deployed
+- **Description**: In tournament edit before save, and in result entry after a tournament is selected, accept free-language instructions via LLM while keeping strict formats. Tests: 605 passed.
 
 ## Backlog
 - **ID**: TASK-007
@@ -59,4 +61,5 @@ No active task - ready for next implementation.
 - **Title**: Initial Project Analysis
 - **Status**: Completed & Archived
 - **Date**: 2025-10-30
-- **Description**: Performed initial analysis of the PokerTracker codebase to understand the project structure and architecture.
+- **Description**: Performed initial analysis of the PokerTracker codebase and created the Memory Bank structure.
+- **Archive**: [memory-bank/archive/archive-task-001.md](memory-bank/archive/archive-task-001.md)

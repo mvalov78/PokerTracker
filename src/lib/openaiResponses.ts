@@ -41,6 +41,7 @@ export interface CreateOpenAIResponseParams {
   instructions: string;
   input: unknown;
   tools: OpenAIFunctionTool[];
+  toolChoice?: "auto" | "required";
 }
 
 const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
@@ -71,7 +72,7 @@ export async function createOpenAIResponse(
       instructions: params.instructions,
       input: params.input,
       tools: params.tools,
-      tool_choice: "auto",
+      tool_choice: params.toolChoice || "auto",
       store: false,
       reasoning: { effort: "none" },
       max_output_tokens: 1800,

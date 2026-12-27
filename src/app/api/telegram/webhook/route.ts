@@ -44,7 +44,7 @@ function initializeWebhookBot() {
   commands = new BotCommands();
   photoHandler = new PhotoHandler();
   llmQueryHandler = new LlmQueryHandler();
-  llmMediaHandler = new LlmMediaHandler(llmQueryHandler);
+  llmMediaHandler = new LlmMediaHandler(llmQueryHandler, commands);
 
   webhookBot.use(createSessionMiddleware("[Telegram Webhook]"));
 

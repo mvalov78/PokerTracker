@@ -1,5 +1,8 @@
 # PokerTracker Active Context
 
+## Current Focus
+Allow free-language LLM input while editing an unsaved tournament draft and while recording a result for an already selected tournament.
+
 ## Project Analysis
 
 ### Architecture Overview

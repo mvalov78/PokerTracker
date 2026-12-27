@@ -4,6 +4,7 @@
 
 import { getOpenAIConfig } from "@/lib/openaiResponses";
 import { transcribeAudio } from "@/lib/openaiTranscription";
+import type { BotCommands } from "../commands";
 import type { BotContext } from "../index";
 import {
   downloadTelegramFile,
@@ -16,7 +17,10 @@ const MAX_MEDIA_BYTES = 20 * 1024 * 1024;
 const MAX_MEDIA_DURATION_SECONDS = 180;
 
 export class LlmMediaHandler {
-  constructor(private readonly llmQueryHandler: LlmQueryHandler) {}
+  constructor(
+    private readonly llmQueryHandler: LlmQueryHandler,
+    private readonly commands?: BotCommands,
+  ) {}
 
   async handle(ctx: BotContext): Promise<void> {
     const media = getTelegramMedia(
@@ -69,6 +73,23 @@ export class LlmMediaHandler {
         mimeType: media.mimeType,
       });
       const imageDataUrl = await loadThumbnail(ctx, media.thumbnailFileId);
+      const sessionAction = ctx.session?.currentAction;
+      const sessionText = [media.caption?.trim(), transcript.trim()]
+        .filter(Boolean)
+        .join("\n");
+      if (
+        this.commands &&
+        sessionText &&
+        (sessionAction === "edit_tournament" || sessionAction === "add_result")
+      ) {
+        if (sessionAction === "edit_tournament") {
+          await this.commands.handleTournamentEdit(ctx, sessionText);
+        } else {
+          await this.commands.handleResultInput(ctx, sessionText);
+        }
+        return;
+      }
+
       const question = buildMediaQuestion(
         media.kind,
         transcript,

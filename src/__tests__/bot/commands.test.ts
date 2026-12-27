@@ -14,7 +14,23 @@ jest.mock("@/services/userSettingsService", () => ({
   },
 }));
 
+jest.mock("@/services/llmSessionTaskService", () => {
+  const actual = jest.requireActual("@/services/llmSessionTaskService");
+  return {
+    ...actual,
+    interpretTournamentEdit: jest.fn(),
+    interpretTournamentResult: jest.fn(),
+  };
+});
+
+import {
+  interpretTournamentEdit,
+  interpretTournamentResult,
+} from "@/services/llmSessionTaskService";
 import { UserSettingsService } from "@/services/userSettingsService";
+
+const mockInterpretTournamentEdit = interpretTournamentEdit as jest.Mock;
+const mockInterpretTournamentResult = interpretTournamentResult as jest.Mock;
 
 const mockGetCurrentVenue =
   UserSettingsService.getCurrentVenue as jest.MockedFunction<
@@ -599,6 +615,217 @@ describe("BotCommands", () => {
       const successText: string = successCall![0];
       expect(successText).toContain("MAIN EVENT Day 1\\_A");
       expect(successText).not.toMatch(/Day 1(?<!\\)_A/);
+    });
+
+    it("saves a free-language result only for the selected tournament", async () => {
+      const ctx = createMockBotContext({
+        session: {
+          currentAction: "add_result",
+          tournamentData: { tournamentId: "selected-id" },
+        },
+      });
+
+      mockInterpretTournamentResult.mockResolvedValue({
+        cancel: false,
+        position: 12,
+        payout: 400,
+      });
+      mockFetch({
+        success: true,
+        tournament: {
+          id: "selected-id",
+          name: "Test Tournament",
+          buyin: 100,
+          result: { position: 12, payout: 400, profit: 300, roi: 300 },
+        },
+      });
+
+      await commands.handleResultInput(
+        ctx as any,
+        "занял 12 место, выигрыш 400",
+      );
+
+      expect(mockInterpretTournamentResult).toHaveBeenCalledWith(
+        "занял 12 место, выигрыш 400",
+        "selected-id",
+      );
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining("/api/tournaments/selected-id"),
+        expect.objectContaining({
+          method: "PUT",
+          body: expect.stringContaining('"position":12'),
+        }),
+      );
+    });
+
+    it("does not save an incomplete free-language result", async () => {
+      const ctx = createMockBotContext({
+        session: {
+          currentAction: "add_result",
+          tournamentData: { tournamentId: "selected-id" },
+        },
+      });
+
+      mockInterpretTournamentResult.mockResolvedValue({
+        cancel: false,
+        position: 12,
+        message: "Уточните выигрыш",
+      });
+
+      await commands.handleResultInput(ctx as any, "занял 12 место");
+
+      expect(global.fetch).not.toHaveBeenCalled();
+      expect(ctx.reply).toHaveBeenCalledWith("Уточните выигрыш");
+    });
+
+    it("cancels result input from a free-language request", async () => {
+      const ctx = createMockBotContext({
+        session: {
+          currentAction: "add_result",
+          tournamentData: { tournamentId: "selected-id" },
+        },
+      });
+
+      mockInterpretTournamentResult.mockResolvedValue({ cancel: true });
+
+      await commands.handleResultInput(ctx as any, "не надо записывать");
+
+      expect(ctx.session.currentAction).toBeUndefined();
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it("falls back to the strict format error when LLM is not configured", async () => {
+      const ctx = createMockBotContext({
+        session: {
+          currentAction: "add_result",
+          tournamentData: { tournamentId: "selected-id" },
+        },
+      });
+
+      mockInterpretTournamentResult.mockRejectedValue(
+        new Error("LLM_NOT_CONFIGURED"),
+      );
+
+      await commands.handleResultInput(ctx as any, "занял 12 место");
+
+      expect(ctx.reply).toHaveBeenCalledWith(
+        expect.stringContaining("Неверный формат"),
+        expect.any(Object),
+      );
+    });
+  });
+
+  describe("handleTournamentEdit", () => {
+    const draft = {
+      name: "Old Name",
+      date: "2024-12-01T00:00:00.000Z",
+      buyin: 100,
+      venue: "Old Venue",
+    };
+
+    it("keeps the strict field:value format", async () => {
+      const ctx = createMockBotContext({
+        session: {
+          currentAction: "edit_tournament",
+          tournamentData: { ...draft },
+        },
+      });
+
+      await commands.handleTournamentEdit(ctx as any, "buyin:500");
+
+      expect(mockInterpretTournamentEdit).not.toHaveBeenCalled();
+      expect(ctx.session.tournamentData.buyin).toBe(500);
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it("updates the unsaved draft from free language", async () => {
+      const ctx = createMockBotContext({
+        session: {
+          currentAction: "edit_tournament",
+          tournamentData: { ...draft },
+        },
+      });
+
+      mockInterpretTournamentEdit.mockResolvedValue({
+        cancel: false,
+        finish: false,
+        buyin: 300,
+        name: "Sunday Special",
+      });
+
+      await commands.handleTournamentEdit(
+        ctx as any,
+        "поставь бай-ин 300 и название Sunday Special",
+      );
+
+      expect(ctx.session.tournamentData).toEqual(
+        expect.objectContaining({
+          name: "Sunday Special",
+          buyin: 300,
+          venue: "Old Venue",
+        }),
+      );
+      expect(global.fetch).not.toHaveBeenCalled();
+      expect(ctx.reply).toHaveBeenCalledWith(
+        expect.stringContaining("Обновил черновик"),
+      );
+    });
+
+    it("saves the tournament only after a finish request", async () => {
+      const ctx = createMockBotContext({
+        session: {
+          currentAction: "edit_tournament",
+          tournamentData: { ...draft },
+        },
+      });
+
+      mockInterpretTournamentEdit.mockResolvedValue({
+        cancel: false,
+        finish: true,
+        buyin: 300,
+      });
+      mockGetCurrentVenue.mockResolvedValue(null);
+      mockFetch({
+        success: true,
+        tournament: {
+          id: "new-id",
+          name: "Old Name",
+          date: "2024-12-01T00:00:00.000Z",
+          buyin: 300,
+          venue: "Old Venue",
+        },
+      });
+
+      await commands.handleTournamentEdit(ctx as any, "бай-ин 300 и сохрани");
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining("/api/tournaments"),
+        expect.objectContaining({ method: "POST" }),
+      );
+    });
+
+    it("rejects an invalid buy-in from the LLM without changing the draft", async () => {
+      const ctx = createMockBotContext({
+        session: {
+          currentAction: "edit_tournament",
+          tournamentData: { ...draft },
+        },
+      });
+
+      mockInterpretTournamentEdit.mockResolvedValue({
+        cancel: false,
+        finish: false,
+        name: "Sunday Special",
+        buyin: 0,
+      });
+
+      await commands.handleTournamentEdit(ctx as any, "бай-ин ноль");
+
+      expect(ctx.session.tournamentData.name).toBe("Old Name");
+      expect(ctx.session.tournamentData.buyin).toBe(100);
+      expect(ctx.reply).toHaveBeenCalledWith(
+        expect.stringContaining("бай-ина"),
+      );
     });
   });
 
