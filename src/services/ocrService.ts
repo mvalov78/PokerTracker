@@ -558,7 +558,7 @@ export function validateOCRData(data: Partial<TournamentFormData>): {
 
   // Предупреждения
   if (!data.venue || data.venue.trim().length === 0) {
-    warnings.push("Место проведения не определено");
+    warnings.push("Серия не определена");
   }
 
   if (!data.startingStack || data.startingStack <= 0) {

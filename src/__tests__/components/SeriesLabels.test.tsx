@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
 import AnalyticsPage from "@/app/analytics/page";
+import ResultsPage from "@/app/results/page";
 import EditTournamentPage from "@/app/tournaments/[id]/edit/page";
 import TournamentDetailPage from "@/app/tournaments/[id]/page";
 import AddTournamentPage from "@/app/tournaments/add/page";
@@ -71,6 +72,13 @@ describe("Series labels on web pages", () => {
       await screen.findByPlaceholderText("Поиск по названию или серии..."),
     ).toBeInTheDocument();
     expect(await screen.findByText("Main Event")).toBeInTheDocument();
+  });
+
+  it("mentions series in the results search placeholder", () => {
+    render(<ResultsPage />);
+    expect(
+      screen.getByPlaceholderText("Поиск по названию, серии..."),
+    ).toBeInTheDocument();
   });
 
   it("titles the analytics breakdown Анализ по сериям", () => {
