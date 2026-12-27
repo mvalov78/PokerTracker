@@ -77,6 +77,8 @@ describe("BotCommands", () => {
       expect(callArgs).toContain("/result");
       expect(callArgs).toContain("/tournaments");
       expect(callArgs).toContain("/stats");
+      expect(callArgs).toContain("/venue - Текущая серия");
+      expect(callArgs).toContain("/setvenue <название> - Установить серию");
     });
   });
 
@@ -166,7 +168,7 @@ describe("BotCommands", () => {
       await commands.showCurrentVenue(ctx as any);
 
       expect(ctx.reply).toHaveBeenCalledWith(
-        expect.stringContaining("Royal Casino"),
+        expect.stringContaining("Текущая серия:** Royal Casino"),
         expect.any(Object),
       );
     });
@@ -179,7 +181,7 @@ describe("BotCommands", () => {
       await commands.showCurrentVenue(ctx as any);
 
       expect(ctx.reply).toHaveBeenCalledWith(
-        expect.stringContaining("не установлена"),
+        expect.stringContaining("Текущая серия не установлена"),
         expect.any(Object),
       );
     });
@@ -200,7 +202,7 @@ describe("BotCommands", () => {
 
       expect(mockUpdateCurrentVenue).toHaveBeenCalled();
       expect(ctx.reply).toHaveBeenCalledWith(
-        expect.stringContaining("установлена"),
+        expect.stringContaining("Серия установлена"),
         expect.any(Object),
       );
     });
@@ -217,7 +219,9 @@ describe("BotCommands", () => {
 
       await commands.setCurrentVenue(ctx as any);
 
-      expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining("Ошибка"));
+      expect(ctx.reply).toHaveBeenCalledWith(
+        expect.stringContaining("Ошибка при установке серии"),
+      );
     });
   });
 
@@ -267,6 +271,8 @@ describe("BotCommands", () => {
       expect(callArgs).toContain("/start");
       expect(callArgs).toContain("/register");
       expect(callArgs).toContain("/stats");
+      expect(callArgs).toContain("Управление сериями");
+      expect(callArgs).toContain("/venue - Показать текущую серию");
     });
   });
 
@@ -324,7 +330,7 @@ describe("BotCommands", () => {
       expect(mockGetCurrentVenue).toHaveBeenCalled();
       const replyMessage = (ctx.reply as jest.Mock).mock.calls[0][0];
       expect(replyMessage).toContain("Ваша статистика");
-      expect(replyMessage).not.toContain("Площадка:");
+      expect(replyMessage).not.toContain("Серия:");
     });
 
     it("should filter statistics by current venue", async () => {
@@ -358,7 +364,7 @@ describe("BotCommands", () => {
       expect(mockGetCurrentVenue).toHaveBeenCalled();
       const replyMessage = (ctx.reply as jest.Mock).mock.calls[0][0];
       expect(replyMessage).toContain("Ваша статистика");
-      expect(replyMessage).toContain("Площадка:");
+      expect(replyMessage).toContain("Серия:");
       expect(replyMessage).toContain("Venue A");
       // Статистика должна быть только по одному турниру (Venue A)
       expect(replyMessage).toContain("Турниры:");
@@ -394,7 +400,7 @@ describe("BotCommands", () => {
 
       expect(ctx.reply).toHaveBeenCalled();
       const replyMessage = (ctx.reply as jest.Mock).mock.calls[0][0];
-      expect(replyMessage).toContain("нет турниров на площадке");
+      expect(replyMessage).toContain("нет турниров в серии");
       expect(replyMessage).toContain("Venue C");
     });
   });

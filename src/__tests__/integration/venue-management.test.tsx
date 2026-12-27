@@ -1,5 +1,5 @@
 /**
- * Интеграционные тесты для системы управления площадками
+ * Интеграционные тесты для системы управления сериями
  */
 
 import { render, screen, waitFor } from "@testing-library/react";
@@ -62,10 +62,10 @@ const MockVenueManager = () => {
 
   return (
     <div data-testid="venue-manager">
-      <h2>Управление площадкой</h2>
+      <h2>Управление серией</h2>
 
       <div data-testid="current-venue-section">
-        <h3>Текущая площадка:</h3>
+        <h3>Текущая серия:</h3>
         {isLoading ? (
           <p data-testid="loading">Загрузка...</p>
         ) : (
@@ -74,12 +74,12 @@ const MockVenueManager = () => {
       </div>
 
       <div data-testid="update-venue-section">
-        <h3>Установить новую площадку:</h3>
+        <h3>Установить новую серию:</h3>
         <input
           type="text"
           value={newVenue}
           onChange={(e) => setNewVenue(e.target.value)}
-          placeholder="Название площадки"
+          placeholder="Название серии"
           data-testid="venue-input"
         />
         <button
@@ -87,7 +87,7 @@ const MockVenueManager = () => {
           disabled={!newVenue.trim() || isLoading}
           data-testid="update-venue-button"
         >
-          {isLoading ? "Обновление..." : "Установить площадку"}
+          {isLoading ? "Обновление..." : "Установить серию"}
         </button>
       </div>
 
@@ -127,8 +127,8 @@ const MockTournamentWithVenue = () => {
       <h2>Создание турнира</h2>
 
       <div data-testid="venue-info">
-        <p>Текущая площадка: {currentVenue || "Не установлена"}</p>
-        <p>Площадка турнира: {tournamentData.venue || "Не указана"}</p>
+        <p>Текущая серия: {currentVenue || "Не установлена"}</p>
+        <p>Серия турнира: {tournamentData.venue || "Не указана"}</p>
       </div>
 
       <input
@@ -147,7 +147,7 @@ const MockTournamentWithVenue = () => {
         onChange={(e) =>
           setTournamentData((prev) => ({ ...prev, venue: e.target.value }))
         }
-        placeholder="Площадка (автоматически заполнится)"
+        placeholder="Серия (автоматически заполнится)"
         data-testid="tournament-venue-input"
       />
 
@@ -364,10 +364,10 @@ describe("Venue Management Integration Tests", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText("Текущая площадка: Default Casino"),
+          screen.getByText("Текущая серия: Default Casino"),
         ).toBeInTheDocument();
         expect(
-          screen.getByText("Площадка турнира: Default Casino"),
+          screen.getByText("Серия турнира: Default Casino"),
         ).toBeInTheDocument();
       });
 
@@ -390,7 +390,7 @@ describe("Venue Management Integration Tests", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText("Текущая площадка: Priority Casino"),
+          screen.getByText("Текущая серия: Priority Casino"),
         ).toBeInTheDocument();
       });
 
@@ -404,7 +404,7 @@ describe("Venue Management Integration Tests", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText("Площадка турнира: Priority Casino"),
+          screen.getByText("Серия турнира: Priority Casino"),
         ).toBeInTheDocument();
       });
     });
@@ -420,7 +420,7 @@ describe("Venue Management Integration Tests", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText("Текущая площадка: Не установлена"),
+          screen.getByText("Текущая серия: Не установлена"),
         ).toBeInTheDocument();
       });
 
@@ -435,7 +435,7 @@ describe("Venue Management Integration Tests", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText("Площадка турнира: Manual Casino"),
+          screen.getByText("Серия турнира: Manual Casino"),
         ).toBeInTheDocument();
       });
     });

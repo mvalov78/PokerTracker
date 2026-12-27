@@ -149,7 +149,7 @@ function AddTournamentPageContent() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Площадка *
+                  Серия *
                 </label>
                 <input
                   type="text"
@@ -337,7 +337,7 @@ function AddTournamentPageContent() {
             💡 Полезные советы
           </h3>
           <ul className="text-blue-800 space-y-1 text-sm">
-            <li>• Обязательно заполните название, дату, площадку и бай-ин</li>
+            <li>• Обязательно заполните название, дату, серию и бай-ин</li>
             <li>
               • Дополнительную информацию можно добавить позже при
               редактировании

@@ -87,6 +87,9 @@ describe("llmSessionTaskService", () => {
       expect.objectContaining({
         toolChoice: "required",
         tools: [expect.objectContaining({ name: "update_tournament_draft" })],
+        instructions: expect.stringContaining(
+          'The venue field is called "серия" in Russian.',
+        ),
       }),
     );
   });

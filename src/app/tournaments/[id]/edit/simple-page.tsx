@@ -172,7 +172,7 @@ export default function EditTournamentPage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Площадка *
+                  Серия *
                 </label>
                 <input
                   type="text"
